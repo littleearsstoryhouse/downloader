@@ -231,7 +231,7 @@ function render(){
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="">':'<div class="noimg">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title">'+escapeHtml(c.title)+'</div>'+
     (c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">下載 ZIP</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button><button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button></div>':(c.tags.includes('club')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">下載 ZIP</button></div>':''))+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">下載 ZIP</button><button class="btn-sub" onclick="showIcons(\''+c.id+'\',this)">睇圖示</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button><button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button></div>':(c.tags.includes('club')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">下載 ZIP</button><button class="btn-sub" onclick="showIcons(\''+c.id+'\',this)">睇圖示</button></div>':''))+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
 
 async function apiPost(path,body){
@@ -379,6 +379,27 @@ window.zipCard=async(id,btn)=>{
     box.textContent='ZIP 下載好啦（'+done+' 首）✅';
   }catch(e){box.textContent=String(e.message||e);}
   finally{btn.textContent='下載 ZIP';}
+};
+
+window.showIcons=async(id,btn)=>{
+  let box=btn.parentNode.querySelector('.dlbox');
+  if(!box){box=document.createElement('div');box.className='dlbox';box.style.cssText='flex-basis:100%;font-size:12px';btn.parentNode.appendChild(box);}
+  box.textContent='攞緊圖示…';
+  try{
+    const d=await cardDetail(id);
+    const iconMap={};
+    for(const p of ['/media/displayIcons/user/yoto','/media/displayIcons/user/me']){
+      try{const x=await api(p);for(const ic of (x.displayIcons||[]))if(ic.mediaId&&ic.url)iconMap[ic.mediaId]=ic.url;}catch(e){}
+    }
+    const rows=[];
+    for(const ch of (((d||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[])){
+      const icon=(tr.display&&tr.display.icon16x16)||(ch.display&&ch.display.icon16x16)||'';
+      const mid=icon.startsWith('yoto:#')?icon.slice(6):'';
+      rows.push({title:tr.title||ch.title||'曲目',url:iconMap[mid]||'',mid});
+    }
+    if(!rows.length){box.textContent='呢張卡無曲目圖示資料。';return;}
+    box.innerHTML=rows.map((r,i)=>'<div style="display:flex;align-items:center;gap:6px;margin:3px 0">'+(r.url?'<img src="'+r.url+'" width="32" height="32" style="image-rendering:pixelated;background:#123">':'<span style="width:32px;text-align:center">—</span>')+'<span>'+(i+1)+'. '+escapeHtml(r.title)+(r.url?'':'（攞唔到圖）')+'</span></div>').join('');
+  }catch(e){box.textContent=String(e.message||e);}
 };
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=render;
