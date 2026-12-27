@@ -1109,11 +1109,13 @@ window.searchCovers=async()=>{
   const q=$('coverSearch').value.trim();const box=$('coverResults');
   if(!q)return;box.textContent='搜尋緊…';
   try{
-    const r=await fetch('https://itunes.apple.com/search?media=music&entity=album&limit=24&term='+encodeURIComponent(q));
-    const j=await r.json();
+    let j=null;
+    for(const u of ['https://itunes.apple.com/search?media=podcast&limit=24&term=','https://itunes.apple.com/search?media=music&limit=24&term=']){
+      try{const r=await fetch(u+encodeURIComponent(q));j=await r.json();if(j.results&&j.results.length)break;}catch(e){}}
+    if(!j)throw new Error('搜尋失敗');
     box.innerHTML=(j.results||[]).map(a=>{
-      const img=(a.artworkUrl100||'').replace('100x100','600x600');
-      return '<img src="'+img+'" title="'+escapeHtml(a.collectionName||'')+'" width="72" height="72" style="border-radius:8px;cursor:pointer" onclick="downloadCover(\''+img+'\',\''+escapeHtml(a.collectionName||'cover').replace(/'/g,'')+'\')">';
+      const img=(a.artworkUrl600||a.artworkUrl100||'').replace('100x100','600x600');
+      return '<img src="'+img+'" title="'+escapeHtml(a.collectionName||a.trackName||'')+'" width="72" height="72" style="border-radius:8px;cursor:pointer" onclick="downloadCover(\''+img+'\',\''+escapeHtml(a.collectionName||'cover').replace(/'/g,'')+'\')">';
     }).join('')||'搵唔到';
   }catch(e){box.textContent=String(e.message||e);}
 };
