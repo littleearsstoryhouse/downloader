@@ -264,6 +264,7 @@ window.dupCard=async(id)=>{
   }catch(e){showErr(String(e.message||e),'errBox2');}
 };
 window.dlCard=async(id)=>{
+  hideErr('errBox2');$('okBox').textContent='攞緊下載連結…';$('okBox').scrollIntoView({behavior:'smooth',block:'center'});
   try{
     let d=await cardDetail(id);
     let tracks=[];const collect=x=>{for(const ch of (((x||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[]))tracks.push(tr);};
@@ -275,7 +276,7 @@ window.dlCard=async(id)=>{
     }
     if(!tracks.length)throw new Error('攞唔到曲目資料。');
     const links=tracks.filter(t=>/^https?:/.test(t.trackUrl||''));
-    if(!links.length){showErr('呢張卡 '+tracks.length+' 首曲目嘅音訊存喺 Yoto 入面，官方接口無俾下載連結，下載唔到。','errBox2');return;}
+    if(!links.length){$('okBox').textContent='';showErr('呢張卡 '+tracks.length+' 首曲目攞唔到下載連結（音訊存喺 Yoto 入面）。','errBox2');$('errBox2').scrollIntoView({behavior:'smooth',block:'center'});return;}
     $('okBox').innerHTML=links.map((t,i)=>'<a href="'+t.trackUrl+'" target="_blank" rel="noopener">下載 '+(i+1)+'. '+escapeHtml(t.title||'曲目')+'</a>').join('<br>');
   }catch(e){showErr(String(e.message||e),'errBox2');}
 };
