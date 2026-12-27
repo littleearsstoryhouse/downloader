@@ -1059,7 +1059,8 @@ window.driveToNewCard=async()=>{
   const m=link.match(/\/d\/([\w-]+)/)||link.match(/[?&]id=([\w-]+)/);
   if(!m){st.textContent='認唔到 Drive 連結';return;}
   st.textContent='下載 Drive 檔案緊…';
-  const r=await fetchProxy('https://drive.google.com/uc?export=download&id='+m[1]);
+  let r=await fetchProxy('https://drive.usercontent.google.com/download?id='+m[1]+'&export=download&confirm=t');
+  if(!r)r=await fetchProxy('https://drive.google.com/uc?export=download&confirm=t&id='+m[1]);
   if(!r){st.textContent='Drive 下載失敗，檢查檔案係咪公開。';return;}
   const blob=await r.blob();
   const name=(r.headers.get('content-disposition')||'').match(/filename="?([^"]+)"?/);
