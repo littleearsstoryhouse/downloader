@@ -231,7 +231,7 @@ function render(){
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="">':'<div class="noimg">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title">'+escapeHtml(c.title)+'</div>'+
     (c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\')">下載曲目</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button><button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button></div>':(c.tags.includes('club')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\')">下載曲目</button></div>':''))+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button><button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button></div>':(c.tags.includes('club')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button></div>':''))+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
 
 async function apiPost(path,body){
@@ -263,7 +263,7 @@ window.dupCard=async(id)=>{
     $('okBox').textContent='Duplicate 好啦，重新載入緊…';await loadLibrary();
   }catch(e){showErr(String(e.message||e),'errBox2');}
 };
-window.dlCard=async(id)=>{
+window.dlCard=async(id,btn)=>{if(btn)btn.textContent='載入緊…';
   hideErr('errBox2');$('okBox').textContent='攞緊下載連結…';$('okBox').scrollIntoView({behavior:'smooth',block:'center'});
   try{
     let d=await cardDetail(id);
@@ -276,9 +276,9 @@ window.dlCard=async(id)=>{
     }
     if(!tracks.length)throw new Error('攞唔到曲目資料。');
     const links=tracks.filter(t=>/^https?:/.test(t.trackUrl||''));
-    if(!links.length){$('okBox').textContent='';showErr('呢張卡 '+tracks.length+' 首曲目攞唔到下載連結（音訊存喺 Yoto 入面）。','errBox2');$('errBox2').scrollIntoView({behavior:'smooth',block:'center'});return;}
+    if(!links.length){$('okBox').textContent='';showErr('呢張卡 '+tracks.length+' 首曲目攞唔到下載連結（音訊存喺 Yoto 入面）。','errBox2');$('errBox2').scrollIntoView({behavior:'smooth',block:'center'});alert('呢張卡 '+tracks.length+' 首曲目攞唔到下載連結');return;}
     $('okBox').innerHTML=links.map((t,i)=>'<a href="'+t.trackUrl+'" target="_blank" rel="noopener">下載 '+(i+1)+'. '+escapeHtml(t.title||'曲目')+'</a>').join('<br>');
-  }catch(e){showErr(String(e.message||e),'errBox2');}
+  }catch(e){showErr(String(e.message||e),'errBox2');alert(String(e.message||e));}finally{if(btn)btn.textContent='下載曲目';}
 };
 
 window.iconCard=async(id)=>{
