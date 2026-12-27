@@ -203,6 +203,7 @@ async function loadLibrary(){
   }
   const mineIds=new Set(mine.map(c=>String(pick(c,['cardId','contentId','id','_id']))));
   window._mineRaw={};for(const c of mine)window._mineRaw[String(pick(c,['cardId','contentId','id','_id']))]=c;
+  window._libRaw={};for(const c of lib)window._libRaw[String(pick(c,['cardId','contentId','id','_id']))]=c.card||c;
   const map=new Map();
   for(const c of lib){const n=normalize(c,mineIds.has(String(pick(c,['cardId','contentId','id','_id']))));map.set(n.id,n);}
   for(const c of mine){const n=normalize(c,true);if(!map.has(n.id))map.set(n.id,n);else{const old=map.get(n.id);old.own=true;if(old.title==='（無名）'&&n.title!=='（無名）')old.title=n.title;if(!old.cover&&n.cover)old.cover=n.cover;if(!old.author&&n.author)old.author=n.author;for(const t of n.tags)if(!old.tags.includes(t))old.tags.push(t);}}
@@ -230,7 +231,7 @@ function render(){
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="">':'<div class="noimg">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title">'+escapeHtml(c.title)+'</div>'+
     (c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\')">下載曲目</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button></div>':'')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\')">下載曲目</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button><button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button></div>':(c.tags.includes('club')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button></div>':''))+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
 
 async function apiPost(path,body){
@@ -241,7 +242,7 @@ async function apiPost(path,body){
   return data;
 }
 async function cardDetail(id){
-  try{const d=await api('/content/'+id);return d.card||d;}catch(e){return (window._mineRaw||{})[id]||null;}
+  try{const d=await api('/content/'+id);return d.card||d;}catch(e){return (window._mineRaw||{})[id]||(window._libRaw||{})[id]||null;}
 }
 function contentOf(d){return {title:d.title,content:d.content,metadata:d.metadata};}
 window.editCard=async(id)=>{
@@ -303,6 +304,18 @@ window.pickIcon=(id,ci,ti)=>{
     }catch(e){showErr(String(e.message||e),'errBox2');}
   };
   inp.click();
+};
+
+window.delCard=async(id,btn)=>{
+  const title=btn.closest('.card').querySelector('.title').textContent;
+  if(!confirm('刪除「'+title+'」？刪咗無得返轉頭。'))return;
+  try{
+    const token=await ensureToken();
+    const r=await fetch(API+'/content/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+token}});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error('刪除失敗（'+r.status+'）：'+JSON.stringify(data).slice(0,200));
+    $('okBox').textContent='刪咗啦，重新載入緊…';await loadLibrary();
+  }catch(e){showErr(String(e.message||e),'errBox2');}
 };
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=render;
