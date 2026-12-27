@@ -231,7 +231,7 @@ function render(){
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="">':'<div class="noimg">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title">'+escapeHtml(c.title)+'</div>'+
     (c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button><button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button></div>':(c.tags.includes('club')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button></div>':''))+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">下載 ZIP</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button><button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button></div>':(c.tags.includes('club')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">下載 ZIP</button></div>':''))+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
 
 async function apiPost(path,body){
@@ -324,6 +324,49 @@ window.delCard=async(id,btn)=>{
     if(!r.ok)throw new Error('刪除失敗（'+r.status+'）：'+JSON.stringify(data).slice(0,200));
     $('okBox').textContent='刪咗啦，重新載入緊…';await loadLibrary();
   }catch(e){showErr(String(e.message||e),'errBox2');}
+};
+
+window.zipCard=async(id,btn)=>{
+  let box=btn.parentNode.querySelector('.dlbox');
+  if(!box){box=document.createElement('div');box.className='dlbox';box.style.cssText='flex-basis:100%;font-size:12px';btn.parentNode.appendChild(box);}
+  btn.textContent='打包緊…';
+  try{
+    if(!window.JSZip){await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
+    let d=await cardDetail(id);
+    let tracks=[];const collect=x=>{for(const ch of (((x||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[]))tracks.push(tr);};
+    collect(d);
+    if(!tracks.some(t=>/^https?:/.test(t.trackUrl||''))){
+      for(const p of ['/card/'+id,'/content/'+id+'?signed=true','/card/'+id+'?signed=true']){
+        try{const x=await api(p);const b=tracks.length;collect(x.card||x);if(tracks.slice(b).some(t=>/^https?:/.test(t.trackUrl||''))){d=x.card||x;break;}}catch(e){}
+      }
+    }
+    const links=tracks.filter(t=>/^https?:/.test(t.trackUrl||''));
+    if(!links.length)throw new Error('攞唔到下載連結');
+    const zip=new JSZip();const safe=s=>String(s||'card').replace(/[\\/:*?"<>|]/g,'_');
+    const title=(d&&d.title)||id;
+    let done=0;
+    for(let i=0;i<links.length;i++){
+      box.textContent='下載緊 '+(i+1)+'/'+links.length+'…';
+      const r=await fetch(links[i].trackUrl);if(!r.ok)continue;
+      const ext=(links[i].format||'mp3').replace('x-m4a','m4a');
+      zip.file(String(i+1).padStart(2,'0')+' - '+safe(links[i].title)+'.'+ext,await r.blob());done++;
+      const icon=links[i].display&&links[i].display.icon16x16;
+      if(icon&&icon.startsWith('yoto:#')){
+        const mid=icon.slice(6);
+        for(const u of ['https://card-content.yotoplay.com/yoto/'+mid,'https://media-static.yotomedia.com/icons/'+mid+'.png']){
+          try{const ir=await fetch(u);if(ir.ok){zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());break;}}catch(e){}
+        }
+      }
+    }
+    const cover=d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM);
+    if(cover){try{const cr=await fetch(cover);if(cr.ok)zip.file('cover.jpg',await cr.blob());}catch(e){}}
+    if(!done)throw new Error('音訊下載失敗');
+    box.textContent='壓縮緊…';
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=safe(title)+'.zip';a.click();
+    box.textContent='ZIP 下載好啦（'+done+' 首）✅';
+  }catch(e){box.textContent=String(e.message||e);}
+  finally{btn.textContent='下載 ZIP';}
 };
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=render;
