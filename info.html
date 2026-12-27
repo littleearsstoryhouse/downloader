@@ -55,20 +55,8 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
   <section class="panel" id="setupPanel">
     <h2>登入 Yoto 戶口</h2>
     <p class="note">密碼只會喺 Yoto 官方登入頁輸入，呢頁唔會見到你密碼。呢頁只要求唯讀權限：睇家庭卡庫同自己嘅 Make Your Own，唔可以改或者刪你啲卡。登入憑證只存喺你部機嘅瀏覽器。</p>
-    <label for="clientId">Yoto Client ID（第一次設定先要填，之後會記住）</label>
-    <input type="text" id="clientId" placeholder="貼上你喺 dashboard.yoto.dev 攞到嘅 Client ID" autocomplete="off">
     <button class="btn-main" id="loginBtn">用 Yoto 戶口登入</button>
     <div class="err" id="errBox"></div>
-    <details>
-      <summary>第一次設定點做（免費，做一次就得）</summary>
-      <ol>
-        <li>去 <a href="https://dashboard.yoto.dev" target="_blank" rel="noopener">dashboard.yoto.dev</a>，用你 Yoto 戶口登入。</li>
-        <li>Create app，類型揀 <b>Public Client</b>。</li>
-        <li>Allowed Callback URLs 貼呢條：<br><code id="callbackUrl"></code> <button class="btn-sub" id="copyCallback" type="button">複製</button></li>
-        <li>Scopes 剔呢兩個：<code>family:library:view</code>、<code>user:content:view</code>。</li>
-        <li>Copy 個 <b>Client ID</b> 貼返上面格仔，再撳登入。Client ID 唔係密碼；如果有 Client Secret，唔好貼出嚟，呢頁唔需要。</li>
-      </ol>
-    </details>
   </section>
 
   <section class="panel hidden" id="libraryPanel">
@@ -101,6 +89,8 @@ const AUTH='https://login.yotoplay.com';
 const API='https://api.yotoplay.com';
 const SCOPES='family:library:view user:content:view';
 const LS_CLIENT='yoto_my_library_client_id';
+const DEFAULT_CLIENT='tpc_sqzm9nUxVJp5GZSuXp5C6N';
+const getClientId=()=>localStorage.getItem(LS_CLIENT)||DEFAULT_CLIENT;
 const LS_TOKENS='yoto_my_library_tokens';
 let cards=[];
 let activeTab='all';
@@ -108,20 +98,16 @@ let debugInfo={};
 
 const $=id=>document.getElementById(id);
 const redirectUri=()=>location.origin+location.pathname;
-$('callbackUrl').textContent=redirectUri();
-$('clientId').value=localStorage.getItem(LS_CLIENT)||'';
 
 function showErr(msg,box){const b=$(box||'errBox');b.textContent=msg;b.style.display='block';}
 function hideErr(box){$(box||'errBox').style.display='none';}
 function b64url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function randomStr(bytes){const a=new Uint8Array(bytes);crypto.getRandomValues(a);return b64url(a.buffer);}
 
-$('copyCallback').onclick=async()=>{try{await navigator.clipboard.writeText(redirectUri());$('copyCallback').textContent='已複製';}catch(e){}};
 
 $('loginBtn').onclick=async()=>{
   hideErr();
-  const clientId=$('clientId').value.trim();
-  if(!clientId){showErr('要先填 Client ID。未有嘅話，開下面「第一次設定點做」跟住做，免費嘅。');return;}
+  const clientId=getClientId();
   if(location.protocol==='file:'){showErr('呢頁要放上 https 網站先登入到（例如你個 GitHub 網站），直接開檔案登入唔到。');return;}
   localStorage.setItem(LS_CLIENT,clientId);
   const verifier=randomStr(32);
@@ -146,7 +132,7 @@ async function tokenRequest(body){
   return data;
 }
 async function refreshTokens(){
-  const t=getTokens();const clientId=localStorage.getItem(LS_CLIENT);
+  const t=getTokens();const clientId=getClientId();
   if(!t||!t.refresh||!clientId)throw new Error('登入已過期，請重新登入。');
   const data=await tokenRequest({grant_type:'refresh_token',client_id:clientId,refresh_token:t.refresh});
   saveTokens(data);return getTokens();
@@ -272,7 +258,7 @@ $('logoutBtn').onclick=()=>{localStorage.removeItem(LS_TOKENS);location.href=red
   if(code){
     try{
       if(params.get('state')!==sessionStorage.getItem('yoto_oauth_state'))throw new Error('登入狀態對唔上，請重新登入。');
-      const clientId=localStorage.getItem(LS_CLIENT);
+      const clientId=getClientId();
       const data=await tokenRequest({grant_type:'authorization_code',client_id:clientId,code_verifier:sessionStorage.getItem('yoto_pkce_verifier'),code,redirect_uri:redirectUri()});
       saveTokens(data);
       sessionStorage.removeItem('yoto_pkce_verifier');sessionStorage.removeItem('yoto_oauth_state');
