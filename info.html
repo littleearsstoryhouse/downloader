@@ -263,7 +263,7 @@ window.dupCard=async(id)=>{
     $('okBox').textContent='Duplicate 好啦，重新載入緊…';await loadLibrary();
   }catch(e){showErr(String(e.message||e),'errBox2');}
 };
-window.dlCard=async(id,btn)=>{if(btn)btn.textContent='載入緊…';
+window.dlCard=async(id,btn)=>{if(btn)btn.textContent='載入緊…';let box=btn&&btn.parentNode.querySelector('.dlbox');if(btn&&!box){box=document.createElement('div');box.className='dlbox';box.style.cssText='flex-basis:100%;font-size:12px';btn.parentNode.appendChild(box);}if(box)box.textContent='攞緊連結…';
   hideErr('errBox2');$('okBox').textContent='攞緊下載連結…';$('okBox').scrollIntoView({behavior:'smooth',block:'center'});
   try{
     let d=await cardDetail(id);
@@ -276,9 +276,9 @@ window.dlCard=async(id,btn)=>{if(btn)btn.textContent='載入緊…';
     }
     if(!tracks.length)throw new Error('攞唔到曲目資料。');
     const links=tracks.filter(t=>/^https?:/.test(t.trackUrl||''));
-    if(!links.length){$('okBox').textContent='';showErr('呢張卡 '+tracks.length+' 首曲目攞唔到下載連結（音訊存喺 Yoto 入面）。','errBox2');$('errBox2').scrollIntoView({behavior:'smooth',block:'center'});alert('呢張卡 '+tracks.length+' 首曲目攞唔到下載連結');return;}
-    $('okBox').innerHTML=links.map((t,i)=>'<a href="'+t.trackUrl+'" target="_blank" rel="noopener">下載 '+(i+1)+'. '+escapeHtml(t.title||'曲目')+'</a>').join('<br>');
-  }catch(e){showErr(String(e.message||e),'errBox2');alert(String(e.message||e));}finally{if(btn)btn.textContent='下載曲目';}
+    if(!links.length){if(box)box.textContent='攞唔到下載連結（'+tracks.length+' 首）';$('okBox').textContent='';showErr('呢張卡 '+tracks.length+' 首曲目攞唔到下載連結（音訊存喺 Yoto 入面）。','errBox2');$('errBox2').scrollIntoView({behavior:'smooth',block:'center'});alert('呢張卡 '+tracks.length+' 首曲目攞唔到下載連結');return;}
+    const html=links.map((t,i)=>'<a href="'+t.trackUrl+'" target="_blank" rel="noopener">下載 '+(i+1)+'. '+escapeHtml(t.title||'曲目')+'</a>').join('<br>');$('okBox').innerHTML=html;if(box)box.innerHTML=html;
+  }catch(e){if(box)box.textContent=String(e.message||e);showErr(String(e.message||e),'errBox2');}finally{if(btn)btn.textContent='下載曲目';}
 };
 
 window.iconCard=async(id)=>{
