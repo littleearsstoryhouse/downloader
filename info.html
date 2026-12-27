@@ -229,14 +229,14 @@ function render(){
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="">':'<div class="noimg">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title">'+escapeHtml(c.title)+'</div>'+
     (c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\')">下載曲目</button></div>':'')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\')">下載曲目</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button></div>':'')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
 
 async function apiPost(path,body){
   const token=await ensureToken();
   const r=await fetch(API+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const data=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error('失敗（'+r.status+'）'+(data.message?'：'+data.message:''));
+  if(!r.ok)throw new Error('失敗（'+r.status+'）：'+JSON.stringify(data).slice(0,300));
   return data;
 }
 async function cardDetail(id){
@@ -269,6 +269,39 @@ window.dlCard=async(id)=>{
     if(!links.length){showErr('呢張卡 '+tracks.length+' 首曲目嘅音訊存喺 Yoto 入面，官方接口無俾下載連結，下載唔到。','errBox2');return;}
     $('okBox').innerHTML=links.map((t,i)=>'<a href="'+t.trackUrl+'" target="_blank" rel="noopener">下載 '+(i+1)+'. '+escapeHtml(t.title||'曲目')+'</a>').join('<br>');
   }catch(e){showErr(String(e.message||e),'errBox2');}
+};
+
+window.iconCard=async(id)=>{
+  try{
+    const d=await cardDetail(id);if(!d)throw new Error('攞唔到張卡資料。');
+    const rows=[];
+    ((d.content||{}).chapters||[]).forEach((ch,ci)=>(ch.tracks||[]).forEach((tr,ti)=>rows.push({ci,ti,title:tr.title||ch.title||'曲目'})));
+    if(!rows.length)throw new Error('呢張卡無曲目。');
+    $('okBox').innerHTML='<b>揀邊首改圖示（'+escapeHtml(d.title||'')+'）</b><br>'+rows.map((r,i)=>'<button class="btn-sub" style="margin:3px" onclick="pickIcon(\''+id+'\','+r.ci+','+r.ti+')">'+(i+1)+'. '+escapeHtml(r.title)+'</button>').join('');
+    window._iconDetail=d;
+  }catch(e){showErr(String(e.message||e),'errBox2');}
+};
+window.pickIcon=(id,ci,ti)=>{
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=async()=>{
+    const file=inp.files[0];if(!file)return;
+    try{
+      $('okBox').textContent='上傳圖示緊…';
+      const token=await ensureToken();
+      const r=await fetch(API+'/media/displayIcons/user/me/upload?autoConvert=true&filename='+encodeURIComponent(file.name),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type||'image/png'},body:file});
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error('上傳失敗（'+r.status+'）'+(data.message?'：'+data.message:''));
+      const mediaId=data.mediaId||data.id||(data.displayIcon&&data.displayIcon.mediaId);
+      if(!mediaId)throw new Error('上傳咗但攞唔到圖示編號：'+JSON.stringify(data).slice(0,120));
+      const d=window._iconDetail;
+      const tr=d.content.chapters[ci].tracks[ti];
+      tr.display=tr.display||{};tr.display.icon16x16='yoto:#'+mediaId;
+      const body=contentOf(d);body.cardId=id;
+      await apiPost('/content',body);
+      $('okBox').textContent='圖示改好啦 ✅';
+    }catch(e){showErr(String(e.message||e),'errBox2');}
+  };
+  inp.click();
 };
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=render;
