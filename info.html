@@ -176,7 +176,7 @@ function classify(raw,inMine){
   })(raw,0);
   const h=hints.join(' ').toLowerCase();
   if(/club/.test(h))tags.add('club');
-  const st=String(raw.shareType||'').toLowerCase();if(st==='shared-digitally')tags.add('shared');if(st==='myo'||st==='myo-family')tags.add('myo');if(st==='yoto'&&!tags.has('club'))tags.add('library');
+  const st=String(raw.shareType||'').toLowerCase();if(st==='shared-digitally')tags.add('shared');if(st==='myo'||st==='myo-family')tags.add('myo');if(String(raw.reason||'')==='club-subscription-add')tags.add('club');if(st==='yoto'&&!tags.has('club'))tags.add('library');
   if(/myo|make.?your.?own/.test(h))tags.add('myo');
   if(!tags.size)tags.add('library');
   return {tags:[...tags],hints};
