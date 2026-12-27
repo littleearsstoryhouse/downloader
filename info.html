@@ -184,22 +184,22 @@ function classify(raw,inMine){
   (function walk(o,depth){
     if(!o||typeof o!=='object'||depth>4)return;
     for(const [k,v] of Object.entries(o)){
-      if(/origin|source|availab|owner|access|subscri|club|shar|entitle|licen|purchas|collection|type/i.test(k)&&typeof v!=='object')hints.push(k+'='+v);
+      if(/origin|source|availab|owner|access|subscri|club|entitle|licen|purchas|collection/i.test(k)&&typeof v!=='object')hints.push(k+'='+v);
       else if(typeof v==='object')walk(v,depth+1);
     }
   })(raw,0);
   const h=hints.join(' ').toLowerCase();
   if(/club/.test(h))tags.add('club');
-  if(/shar|family/.test(h)&&!/owner.*(me|self|true)/.test(h))tags.add('shared');
+  const st=String(raw.shareType||'').toLowerCase();if(/shar/.test(st))tags.add('shared');
   if(/myo|make.?your.?own/.test(h))tags.add('myo');
   if(!tags.size)tags.add('library');
   return {tags:[...tags],hints};
 }
 function normalize(raw,inMine){
   const id=pick(raw,['cardId','contentId','id','_id'])||Math.random().toString(36).slice(2);
-  const title=pick(raw,['title','metadata.title','content.title','name'])||'（無名）';
-  const cover=pick(raw,['content.cover.imageL','content.cover.imageM','metadata.cover.imageL','metadata.cover.imageM','cover.imageL','cover.imageM','imageUrl','content.imageUrl']);
-  const author=pick(raw,['metadata.author','author','content.author']);
+  const title=pick(raw,['title','card.title','card.metadata.title','metadata.title','content.title','card.content.title','name','card.name'])||'（無名）';
+  const cover=pick(raw,['card.content.cover.imageL','card.content.cover.imageM','content.cover.imageL','content.cover.imageM','card.metadata.cover.imageL','card.metadata.cover.imageM','metadata.cover.imageL','metadata.cover.imageM','card.cover.imageL','card.cover.imageM','cover.imageL','cover.imageM','card.metadata.cover','metadata.cover','card.content.cover','content.cover','imageUrl','card.imageUrl','content.imageUrl']);
+  const author=pick(raw,['card.metadata.author','metadata.author','author','card.author','content.author']);
   const lastPlayed=pick(raw,['lastPlayedAt','lastPlayed','updatedAt','createdAt']);
   const c=classify(raw,inMine);
   return {id:String(id),title,cover,author,lastPlayed,tags:c.tags,hints:c.hints,rawKeys:Object.keys(raw||{})};
@@ -213,14 +213,14 @@ async function loadLibrary(){
   const groups=results[2].status==='fulfilled'?asArray(results[2].value):[];
   debugInfo={library:lib.length,myo:mine.length,groups:groups.length,
     errors:results.filter(r=>r.status==='rejected').map(r=>String(r.reason&&r.reason.message||r.reason)),
-    sampleKeys:(lib[0]?Object.keys(lib[0]):[]),mineKeys:(mine[0]?Object.keys(mine[0]):[])};
+    sampleKeys:(lib[0]?Object.keys(lib[0]):[]),mineKeys:(mine[0]?Object.keys(mine[0]):[]),shareTypes:[...new Set(lib.map(c=>String(c.shareType)))].join('/'),inFam:[...new Set(lib.map(c=>String(c.inFamilyLibrary)))].join('/'),cardKeys:(lib[0]&&lib[0].card?Object.keys(lib[0].card):[]),cardMetaKeys:(lib[0]&&lib[0].card&&lib[0].card.metadata?Object.keys(lib[0].card.metadata):[]),mineMetaKeys:(mine[0]&&mine[0].metadata?Object.keys(mine[0].metadata):[]),mineContentKeys:(mine[0]&&mine[0].content?Object.keys(mine[0].content):[]),creators:new Set(mine.map(c=>c.creatorEmail)).size};
   if(results[0].status==='rejected'&&results[1].status==='rejected'){
     throw new Error(debugInfo.errors.join('\n')||'讀唔到卡庫。');
   }
   const mineIds=new Set(mine.map(c=>String(pick(c,['cardId','contentId','id','_id']))));
   const map=new Map();
   for(const c of lib){const n=normalize(c,mineIds.has(String(pick(c,['cardId','contentId','id','_id']))));map.set(n.id,n);}
-  for(const c of mine){const n=normalize(c,true);if(!map.has(n.id))map.set(n.id,n);else{const old=map.get(n.id);if(!old.tags.includes('myo'))old.tags.push('myo');}}
+  for(const c of mine){const n=normalize(c,true);if(!map.has(n.id))map.set(n.id,n);else{const old=map.get(n.id);if(old.title==='（無名）'&&n.title!=='（無名）')old.title=n.title;if(!old.cover&&n.cover)old.cover=n.cover;if(!old.author&&n.author)old.author=n.author;for(const t of n.tags)if(!old.tags.includes(t))old.tags.push(t);}}
   cards=[...map.values()];
   $('setupPanel').classList.add('hidden');
   $('libraryPanel').classList.remove('hidden');
@@ -248,7 +248,7 @@ function render(){
     '<div class="badges">'+badgeHtml(c.tags)+'</div></div></div>').join('')||'<p class="note">呢類暫時無卡，或者分類未認到。開下面「檢查資料」截圖俾我，我幫你調。</p>';
   $('debugLine').textContent='家庭卡庫 '+debugInfo.library+' 張 · MYO '+debugInfo.myo+' 張 · Groups '+debugInfo.groups+' 個'+
     (debugInfo.errors&&debugInfo.errors.length?' · 錯誤：'+debugInfo.errors.join('；'):'')+
-    ' · 卡庫欄位：'+(debugInfo.sampleKeys||[]).join(', ')+' · MYO 欄位：'+(debugInfo.mineKeys||[]).join(', ');
+    ' · shareType：'+debugInfo.shareTypes+' · inFamilyLibrary：'+debugInfo.inFam+' · creator 數目：'+debugInfo.creators+' · card 欄位：'+(debugInfo.cardKeys||[]).join(', ')+' · card.metadata：'+(debugInfo.cardMetaKeys||[]).join(', ')+' · MYO metadata：'+(debugInfo.mineMetaKeys||[]).join(', ')+' · MYO content：'+(debugInfo.mineContentKeys||[]).join(', ');
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=render;
