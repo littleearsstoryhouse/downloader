@@ -54,7 +54,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
 <main>
   <section class="panel" id="setupPanel">
     <h2>登入 Yoto 戶口</h2>
-    <p class="note">密碼只會喺 Yoto 官方登入頁輸入，呢頁唔會見到你密碼。呢頁只要求唯讀權限：睇家庭卡庫同自己嘅 Make Your Own，唔可以改或者刪你啲卡。登入憑證只存喺你部機嘅瀏覽器。</p>
+    <p class="note">密碼只會喺 Yoto 官方登入頁輸入，呢頁唔會見到你密碼。呢頁要求權限：睇家庭卡庫，同埋管理自己嘅 Make Your Own（改名、Duplicate）。官方卡同 Club 卡改唔到。登入憑證只存喺你部機嘅瀏覽器。</p>
     <button class="btn-main" id="loginBtn">用 Yoto 戶口登入</button>
     <div class="err" id="errBox"></div>
   </section>
@@ -76,10 +76,6 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
     <div class="err" id="errBox2"></div>
     <p class="note" id="statusLine"></p>
     <div class="grid" id="grid"></div>
-    <details>
-      <summary>檢查資料（分類唔啱嗰陣截圖俾我睇）</summary>
-      <p class="note" id="debugLine"></p>
-    </details>
   </section>
 </main>
 <footer>本頁由 little ears story house 製作，並非 Yoto 官方網站。卡片資料嚟自你自己 Yoto 戶口，只喺你部機顯示。<br>© little ears story house</footer>
@@ -87,7 +83,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
 <script>
 const AUTH='https://login.yotoplay.com';
 const API='https://api.yotoplay.com';
-const SCOPES='family:library:view user:content:view';
+const SCOPES='family:library:view user:content:manage';
 const LS_CLIENT='yoto_my_library_client_id';
 const DEFAULT_CLIENT='tpc_sqzm9nUxVJp5GZSuXp5C6N';
 const getClientId=()=>localStorage.getItem(LS_CLIENT)||DEFAULT_CLIENT;
@@ -188,7 +184,7 @@ function normalize(raw,inMine){
   const author=pick(raw,['card.metadata.author','metadata.author','author','card.author','content.author']);
   const lastPlayed=pick(raw,['lastPlayedAt','lastPlayed','updatedAt','createdAt']);
   const c=classify(raw,inMine);
-  return {id:String(id),title,cover,author,lastPlayed,tags:c.tags,hints:c.hints,rawKeys:Object.keys(raw||{})};
+  return {id:String(id),title,cover,author,lastPlayed,tags:c.tags,hints:c.hints,own:!!inMine,rawKeys:Object.keys(raw||{})};
 }
 
 async function loadLibrary(){
@@ -205,9 +201,10 @@ async function loadLibrary(){
     throw new Error(debugInfo.errors.join('\n')||'讀唔到卡庫。');
   }
   const mineIds=new Set(mine.map(c=>String(pick(c,['cardId','contentId','id','_id']))));
+  window._mineRaw={};for(const c of mine)window._mineRaw[String(pick(c,['cardId','contentId','id','_id']))]=c;
   const map=new Map();
   for(const c of lib){const n=normalize(c,mineIds.has(String(pick(c,['cardId','contentId','id','_id']))));map.set(n.id,n);}
-  for(const c of mine){const n=normalize(c,true);if(!map.has(n.id))map.set(n.id,n);else{const old=map.get(n.id);if(old.title==='（無名）'&&n.title!=='（無名）')old.title=n.title;if(!old.cover&&n.cover)old.cover=n.cover;if(!old.author&&n.author)old.author=n.author;for(const t of n.tags)if(!old.tags.includes(t))old.tags.push(t);}}
+  for(const c of mine){const n=normalize(c,true);if(!map.has(n.id))map.set(n.id,n);else{const old=map.get(n.id);old.own=true;if(old.title==='（無名）'&&n.title!=='（無名）')old.title=n.title;if(!old.cover&&n.cover)old.cover=n.cover;if(!old.author&&n.author)old.author=n.author;for(const t of n.tags)if(!old.tags.includes(t))old.tags.push(t);}}
   cards=[...map.values()];
   $('setupPanel').classList.add('hidden');
   $('libraryPanel').classList.remove('hidden');
@@ -232,11 +229,47 @@ function render(){
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="">':'<div class="noimg">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title">'+escapeHtml(c.title)+'</div>'+
     (c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div></div></div>').join('')||'<p class="note">呢類暫時無卡，或者分類未認到。開下面「檢查資料」截圖俾我，我幫你調。</p>';
-  $('debugLine').textContent='家庭卡庫 '+debugInfo.library+' 張 · MYO '+debugInfo.myo+' 張 · Groups '+debugInfo.groups+' 個 · 每次攞到 '+debugInfo.attempts+
-    (debugInfo.errors&&debugInfo.errors.length?' · 錯誤：'+debugInfo.errors.join('；'):'')+
-    ' · shareType：'+debugInfo.shareCounts+' · createdByClientId：'+debugInfo.clients+' · cover 形狀：'+debugInfo.coverShapes+' · inFamilyLibrary：'+debugInfo.inFam+' · creator 數目：'+debugInfo.creators+' · card 欄位：'+(debugInfo.cardKeys||[]).join(', ')+' · card.metadata：'+(debugInfo.cardMetaKeys||[]).join(', ')+' · MYO metadata：'+(debugInfo.mineMetaKeys||[]).join(', ')+' · MYO content：'+(debugInfo.mineContentKeys||[]).join(', ')+' · yoto inFamilyLibrary：'+debugInfo.yotoInFam+' · provenance 數目：'+debugInfo.provCount+' · userId 數目：'+debugInfo.userCount+' · content 欄位：'+debugInfo.contentKeys+' · config 欄位：'+debugInfo.configKeys+' · reason/availability：'+debugInfo.reasonScan+' · provenance 最大組：'+debugInfo.provGroups+' · 作者×來源：'+debugInfo.authorReason+' · club 掃描：'+debugInfo.clubScan+(debugInfo.probe?' · 試接口：'+debugInfo.probe:'');
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\')">下載曲目</button></div>':'')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
+
+async function apiPost(path,body){
+  const token=await ensureToken();
+  const r=await fetch(API+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error('失敗（'+r.status+'）'+(data.message?'：'+data.message:''));
+  return data;
+}
+async function cardDetail(id){
+  try{const d=await api('/content/'+id);return d.card||d;}catch(e){return (window._mineRaw||{})[id]||null;}
+}
+function contentOf(d){return {title:d.title,content:d.content,metadata:d.metadata};}
+window.editCard=async(id)=>{
+  try{
+    const d=await cardDetail(id);if(!d)throw new Error('攞唔到張卡資料。');
+    const t=prompt('新卡名',d.title||'');if(t===null)return;
+    const body=contentOf(d);body.cardId=id;body.title=t.trim()||d.title;
+    await apiPost('/content',body);
+    $('okBox').textContent='改好啦，重新載入緊…';await loadLibrary();
+  }catch(e){showErr(String(e.message||e),'errBox2');}
+};
+window.dupCard=async(id)=>{
+  try{
+    const d=await cardDetail(id);if(!d)throw new Error('攞唔到張卡資料。');
+    if(!confirm('Duplicate「'+(d.title||id)+'」做一張新 MYO 卡？'))return;
+    const body=contentOf(d);body.title=(d.title||'未命名')+' (副本)';
+    await apiPost('/content',body);
+    $('okBox').textContent='Duplicate 好啦，重新載入緊…';await loadLibrary();
+  }catch(e){showErr(String(e.message||e),'errBox2');}
+};
+window.dlCard=async(id)=>{
+  try{
+    const d=await cardDetail(id);if(!d)throw new Error('攞唔到張卡資料。');
+    const tracks=[];for(const ch of ((d.content||{}).chapters||[]))for(const tr of (ch.tracks||[]))tracks.push(tr);
+    const links=tracks.filter(t=>/^https?:/.test(t.trackUrl||''));
+    if(!links.length){showErr('呢張卡 '+tracks.length+' 首曲目嘅音訊存喺 Yoto 入面，官方接口無俾下載連結，下載唔到。','errBox2');return;}
+    $('okBox').innerHTML=links.map((t,i)=>'<a href="'+t.trackUrl+'" target="_blank" rel="noopener">下載 '+(i+1)+'. '+escapeHtml(t.title||'曲目')+'</a>').join('<br>');
+  }catch(e){showErr(String(e.message||e),'errBox2');}
+};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=render;
 $('sort').onchange=render;
