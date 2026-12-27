@@ -408,7 +408,7 @@ window.showIcons=async(id,btn)=>{
     const rows=[];
     for(const ch of (((d||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[])){
       const icon=(tr.display&&tr.display.icon16x16)||(ch.display&&ch.display.icon16x16)||'';
-      const mid=icon.startsWith('yoto:#')?icon.slice(6):'';
+      const mid=icon.startsWith('yoto:#')?icon.slice(6):'';const iconUrl=imap[mid]||(/^https?:/.test(icon)?icon:'');
       rows.push({title:tr.title||ch.title||'曲目',url:iconMap[mid]||'',mid});
     }
     if(!rows.length){box.textContent='呢張卡無曲目圖示資料。';return;}
@@ -452,10 +452,10 @@ window.openCard=async(id)=>{
       +'<div class="meta">'+tracks.length+' 首曲目</div>'+(cover?'<button class="btn-sub" onclick="downloadCover(\''+cover+'\',\''+escapeHtml((d&&d.title)||c.title||'cover').replace(/'/g,'')+'\')">下載封面（列印版）</button>':'')+'</div></div>';
     h+='<div style="margin-top:10px">'+tracks.map((o,i)=>{
       const icon=(o.tr.display&&o.tr.display.icon16x16)||(o.ch.display&&o.ch.display.icon16x16)||'';
-      const mid=icon.startsWith('yoto:#')?icon.slice(6):'';
+      const mid=icon.startsWith('yoto:#')?icon.slice(6):'';const iconUrl=imap[mid]||(/^https?:/.test(icon)?icon:'');
       const url=/^https?:/.test(o.tr.trackUrl||'')?o.tr.trackUrl:'';
       return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef5f0">'
-        +(imap[mid]?'<img src="'+imap[mid]+'" width="32" height="32" style="image-rendering:pixelated;background:#123;border-radius:4px">':'<span style="width:32px;text-align:center">—</span>')
+        +(iconUrl?'<img src="'+iconUrl+'" width="32" height="32" style="image-rendering:pixelated;background:#123;border-radius:4px">':'<span style="width:32px;text-align:center">—</span>')
         +'<div style="flex:1;min-width:0"><div>'+(i+1)+'. '+escapeHtml(o.tr.title||o.ch.title||'曲目')+(o.tr.duration?' <span class="meta">'+Math.floor(o.tr.duration/60)+':'+String(Math.round(o.tr.duration%60)).padStart(2,'0')+'</span>':'')+'</div>'
         +(url?'<audio controls preload="none" src="'+url+'" style="width:100%;height:32px;margin-top:4px"></audio>':'<div class="meta">無播放連結</div>')
         +'</div>'
@@ -1020,7 +1020,7 @@ window.searchPodcast=async()=>{
   const q=$('ncPodSearch').value.trim();const box=$('ncPodResults');
   if(!q)return;box.textContent='搜尋緊…';
   try{
-    const r=await fetchProxy('https://itunes.apple.com/search?media=podcast&limit=20&term='+encodeURIComponent(q));if(!r)throw new Error('搜尋失敗');
+    const r=await fetch('https://itunes.apple.com/search?media=podcast&limit=20&term='+encodeURIComponent(q));
     const j=await r.json();
     box.innerHTML=(j.results||[]).map(p=>'<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #eef5f0">'
       +(p.artworkUrl100?'<img src="'+p.artworkUrl100+'" width="40" height="40" style="border-radius:6px">':'')
@@ -1109,7 +1109,7 @@ window.searchCovers=async()=>{
   const q=$('coverSearch').value.trim();const box=$('coverResults');
   if(!q)return;box.textContent='搜尋緊…';
   try{
-    const r=await fetchProxy('https://itunes.apple.com/search?media=music&entity=album&limit=24&term='+encodeURIComponent(q));if(!r)throw new Error('搜尋失敗');
+    const r=await fetch('https://itunes.apple.com/search?media=music&entity=album&limit=24&term='+encodeURIComponent(q));
     const j=await r.json();
     box.innerHTML=(j.results||[]).map(a=>{
       const img=(a.artworkUrl100||'').replace('100x100','600x600');
