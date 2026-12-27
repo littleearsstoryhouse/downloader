@@ -529,7 +529,7 @@ window.openEdit=async(id)=>{
       +'<label>上傳 ZIP（入面 mp3 + icons/ + cover.jpg，會加落呢張卡）</label><input type="file" id="editZip" accept=".zip" '+(modalOwn?'':'disabled')+'>'
       +'<label>曲目圖示（撳每首下面揀圖）</label><div id="editTracks">'
       +chapters.map((ch,ci)=>(ch.tracks||[]).map((tr,ti)=>
-        '<div style="padding:5px 0;border-bottom:1px solid #eef5f0"><div>'+escapeHtml(tr.title||ch.title||'曲目')+'</div>'
+        '<div style="padding:5px 0;border-bottom:1px solid #eef5f0"><div>'+(ci+1)+'. '+escapeHtml(tr.title||ch.title||'曲目')+'</div>'
         +(modalOwn?'<input type="file" accept="image/*" onchange="editTrackIcon(\''+id+'\','+ci+','+ti+',this)"> '+'<button class="btn-sub" onclick="clearTrackIcon('+ci+','+ti+')">Del 圖示</button>':'')
         +'</div>').join('')).join('')
       +'</div>'
@@ -826,8 +826,9 @@ window.openClubCatalog=async()=>{
   openModal('<b style="font-size:13px">⭐ Club 目錄</b><p class="note" id="clubStatus">載入緊…</p><div id="clubList"></div>');
   const st=$('clubStatus');
   let found=null;
-  for(const p of ['/discover/club','/card/club','/club','/discover','/card/family/library?view=club']){
-    try{const x=await api(p);const arr=x.cards||x.items||x.results||x.collection||[];
+  for(const p of ['/discover/club','/card/club','/club']){
+    try{const x=await Promise.race([api(p),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),6000))]);
+      const arr=x.cards||x.items||x.results||x.collection||[];
       if(Array.isArray(arr)&&arr.length){found=arr;break;}}catch(e){}
   }
   const mine=new Set(cards.map(c=>c.id));
@@ -836,7 +837,13 @@ window.openClubCatalog=async()=>{
       +'<br>而家你 Club 有 '+cards.filter(c=>c.tags.includes('club')).length+' 張，'
       +'可以喺 Club 格批量 Duplicate 做自己卡：'
       +'<br><button class="btn-sub" onclick="bulkDupClub()">批量 Duplicate 全部 Club 卡</button>'
-      +'<br><span class="note">注意：373 張會逐張整，好耐，唔好熄頁。</span>';
+      +'<br><span class="note">注意：逐張整好耐，唔好熄頁。</span>';
+    const club=cards.filter(c=>c.tags.includes('club'));
+    $('clubList').innerHTML='<input type="search" placeholder="搜尋 Club 卡" oninput="filterClubList(this.value)">'
+      +'<div id="clubRows">'+club.map(c=>'<div class="clubRow" data-title="'+escapeHtml(c.title.toLowerCase())+'" style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #eef5f0">'
+      +(c.cover?'<img src="'+c.cover+'" width="36" height="36" style="border-radius:6px;object-fit:cover">':'')
+      +'<span style="flex:1">'+escapeHtml(c.title)+'</span>'
+      +'<button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button></div>').join('')+'</div>';
     return;
   }
   const missing=found.filter(x=>!mine.has(x.cardId||x.id));
@@ -1195,6 +1202,7 @@ window.clearTrackIcon=(ci,ti)=>{
   if(ch.tracks[ti]&&ch.tracks[ti].display)delete ch.tracks[ti].display.icon16x16;
   $('editStatus').textContent='圖示清咗，撳「儲存」生效。';
 };
+window.filterClubList=q=>{q=q.toLowerCase();document.querySelectorAll('.clubRow').forEach(r=>r.style.display=r.dataset.title.includes(q)?'flex':'none');};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=render;
 $('sort').onchange=render;
