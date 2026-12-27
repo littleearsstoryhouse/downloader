@@ -115,7 +115,7 @@ $('loginBtn').onclick=async()=>{
   const state=randomStr(16);
   sessionStorage.setItem('yoto_pkce_verifier',verifier);
   sessionStorage.setItem('yoto_oauth_state',state);
-  const params=new URLSearchParams({audience:API,scope:SCOPES,response_type:'code',client_id:clientId,code_challenge:challenge,code_challenge_method:'S256',redirect_uri:redirectUri(),state});
+  const params=new URLSearchParams({audience:API,scope:SCOPES,response_type:'code',client_id:clientId,code_challenge:challenge,code_challenge_method:'S256',redirect_uri:redirectUri(),state,prompt:'login'});
   location.href=AUTH+'/authorize?'+params.toString();
 };
 
