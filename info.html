@@ -350,6 +350,10 @@ window.zipCard=async(id,btn)=>{
     }
     const links=tracks.filter(t=>/^https?:/.test(t.trackUrl||''));
     if(!links.length)throw new Error('攞唔到下載連結');
+    const iconMap={};
+    for(const p of ['/media/displayIcons/user/yoto','/media/displayIcons/user/me']){
+      try{const x=await api(p);for(const ic of (x.displayIcons||[]))if(ic.mediaId&&ic.url)iconMap[ic.mediaId]=ic.url;}catch(e){}
+    }
     const zip=new JSZip();const safe=s=>String(s||'card').replace(/[\\/:*?"<>|]/g,'_');
     const title=(d&&d.title)||id;
     let done=0;
@@ -361,7 +365,7 @@ window.zipCard=async(id,btn)=>{
       const icon=links[i].display&&links[i].display.icon16x16;
       if(icon&&icon.startsWith('yoto:#')){
         const mid=icon.slice(6);
-        for(const u of ['https://card-content.yotoplay.com/yoto/'+mid,'https://media-static.yotomedia.com/icons/'+mid+'.png']){
+        for(const u of [iconMap[mid],'https://card-content.yotoplay.com/yoto/'+mid].filter(Boolean)){
           try{const ir=await fetchProxy(u);if(ir&&ir.ok){zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());break;}}catch(e){}
         }
       }
