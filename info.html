@@ -530,7 +530,7 @@ window.openEdit=async(id)=>{
       +'<label>曲目圖示（撳每首下面揀圖）</label><div id="editTracks">'
       +chapters.map((ch,ci)=>(ch.tracks||[]).map((tr,ti)=>
         '<div style="padding:5px 0;border-bottom:1px solid #eef5f0"><div>'+escapeHtml(tr.title||ch.title||'曲目')+'</div>'
-        +(modalOwn?'<input type="file" accept="image/*" onchange="editTrackIcon(\''+id+'\','+ci+','+ti+',this)">':'')
+        +(modalOwn?'<input type="file" accept="image/*" onchange="editTrackIcon(\''+id+'\','+ci+','+ti+',this)"> '+'<button class="btn-sub" onclick="clearTrackIcon('+ci+','+ti+')">Del 圖示</button>':'')
         +'</div>').join('')).join('')
       +'</div>'
       +'<p class="note" id="editStatus"></p>'
@@ -775,7 +775,8 @@ window.openIconStudio=async()=>{
   +'<button class="btn-sub" onclick="uploadNumberIcon()">整數字圖示</button></div>'
   +'<label>官方圖示庫（撳圖複製編號）</label><input type="search" id="iconSearch" placeholder="搜尋圖示名">'
   +'<div id="iconLib" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">載入緊…</div>'
-  +'<p class="note" id="iconStatus"></p>');
+  +'<label>我上傳嘅圖示（撳 ✕ 刪除）</label><div id="myIcons" style="display:flex;flex-wrap:wrap;gap:6px">載入緊…</div>'+'<p class="note" id="iconStatus"></p>');
+  loadMyIcons();
   const grid=$('iconGrid');
   grid.innerHTML=Array.from({length:256},()=>'<div style="aspect-ratio:1;background:#000;cursor:pointer"></div>').join('');
   grid.querySelectorAll('div').forEach(cell=>cell.onclick=()=>cell.style.background=$('iconColor').value);
@@ -1165,6 +1166,35 @@ async function lowBatteryCheck(){
 
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();const files=[...e.dataTransfer.files];if(!files.length)return;if(!$('ncMp3'))openNewCard();setTimeout(()=>{const dt=new DataTransfer();files.forEach(x=>dt.items.add(x));if(files.length===1&&/\.zip$/i.test(files[0].name))$('ncZip').files=dt.files;else $('ncMp3').files=dt.files;$('ncStatus').textContent='拖入咗 '+files.length+' 個檔案';},50);});
+
+window.loadMyIcons=async()=>{
+  const box=$('myIcons');if(!box)return;
+  try{
+    const x=await api('/media/displayIcons/user/me');
+    const list=x.displayIcons||[];
+    box.innerHTML=list.length?list.map(ic=>'<span style="position:relative;display:inline-block">'
+      +'<img src="'+ic.url+'" width="32" height="32" style="image-rendering:pixelated;background:#123">'
+      +'<button onclick="deleteIcon(\''+ic.mediaId+'\',this)" style="position:absolute;top:-6px;right:-6px;min-height:0;padding:1px 5px;border-radius:999px;background:#c0392b;color:#fff">✕</button></span>').join('')
+      :'未上傳過圖示';
+  }catch(e){box.textContent=String(e.message||e);}
+};
+window.deleteIcon=async(mediaId,btn)=>{
+  if(!confirm('刪除呢個圖示？用緊佢嘅卡會無咗圖。'))return;
+  const token=await ensureToken();
+  let ok=false,lastErr='';
+  for(const p of ['/media/displayIcons/user/me/'+mediaId,'/media/displayIcons/'+mediaId]){
+    try{const r=await fetch(API+p,{method:'DELETE',headers:{Authorization:'Bearer '+token}});
+      if(r.ok){ok=true;break;}lastErr=r.status+' '+(await r.text()).slice(0,150);}catch(e){lastErr=String(e.message||e);}
+  }
+  if(ok){btn.parentNode.remove();$('iconStatus').textContent='圖示刪咗 ✅';}
+  else $('iconStatus').textContent='刪除失敗：'+lastErr;
+};
+window.clearTrackIcon=(ci,ti)=>{
+  const ch=modalCard.content.chapters[ci];
+  if(ch.display)delete ch.display.icon16x16;
+  if(ch.tracks[ti]&&ch.tracks[ti].display)delete ch.tracks[ti].display.icon16x16;
+  $('editStatus').textContent='圖示清咗，撳「儲存」生效。';
+};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=render;
 $('sort').onchange=render;
