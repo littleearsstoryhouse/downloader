@@ -339,7 +339,10 @@ window.delCard=async(id,btn)=>{
 async function fetchProxy(url){
   const tries=[url,'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(url),
     'https://corsproxy.io/?url='+encodeURIComponent(url),
-    'https://api.allorigins.win/raw?url='+encodeURIComponent(url)];
+    'https://api.allorigins.win/raw?url='+encodeURIComponent(url),
+    'https://api.cors.lol/?url='+encodeURIComponent(url),
+    'https://proxy.cors.sh/'+url,
+    'https://cors.eu.org/'+url];
   for(const u of tries){try{const r=await fetch(u);if(r.ok)return r;}catch(e){}}
   return null;
 }
@@ -1091,7 +1094,9 @@ window.importShareLink=async()=>{
     if(!d){
       const r=await fetchProxy(link);
       if(r){const html=await r.text();
-        const m=html.match(/"cardId"\s*:\s*"([A-Za-z0-9]{5})"/)||html.match(/cardId[=/]([A-Za-z0-9]{5})/);
+        const m=html.match(/"cardId"\s*:\s*"([A-Za-z0-9]{5})"/)||html.match(/cardId[=/]([A-Za-z0-9]{5})/)
+          ||html.match(/"card"\s*:\s*\{[^}]*"id"\s*:\s*"([A-Za-z0-9]{5})"/)
+          ||html.match(/yoto:#([A-Za-z0-9]{5})/);
         if(m)d=await cardDetail(m[1]);}
     }
     if(!d)throw new Error('匯入唔到呢條分享連結，可以用你個 downloader 網站 down ZIP 再上傳整卡。');
