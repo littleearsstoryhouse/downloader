@@ -326,6 +326,14 @@ window.delCard=async(id,btn)=>{
   }catch(e){showErr(String(e.message||e),'errBox2');}
 };
 
+
+async function fetchProxy(url){
+  const tries=[url,'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(url),
+    'https://corsproxy.io/?url='+encodeURIComponent(url),
+    'https://api.allorigins.win/raw?url='+encodeURIComponent(url)];
+  for(const u of tries){try{const r=await fetch(u);if(r.ok)return r;}catch(e){}}
+  return null;
+}
 window.zipCard=async(id,btn)=>{
   let box=btn.parentNode.querySelector('.dlbox');
   if(!box){box=document.createElement('div');box.className='dlbox';box.style.cssText='flex-basis:100%;font-size:12px';btn.parentNode.appendChild(box);}
@@ -347,19 +355,19 @@ window.zipCard=async(id,btn)=>{
     let done=0;
     for(let i=0;i<links.length;i++){
       box.textContent='下載緊 '+(i+1)+'/'+links.length+'…';
-      const r=await fetch(links[i].trackUrl);if(!r.ok)continue;
+      const r=await fetchProxy(links[i].trackUrl);if(!r||!r.ok)continue;
       const ext=(links[i].format||'mp3').replace('x-m4a','m4a');
       zip.file(String(i+1).padStart(2,'0')+' - '+safe(links[i].title)+'.'+ext,await r.blob());done++;
       const icon=links[i].display&&links[i].display.icon16x16;
       if(icon&&icon.startsWith('yoto:#')){
         const mid=icon.slice(6);
         for(const u of ['https://card-content.yotoplay.com/yoto/'+mid,'https://media-static.yotomedia.com/icons/'+mid+'.png']){
-          try{const ir=await fetch(u);if(ir.ok){zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());break;}}catch(e){}
+          try{const ir=await fetchProxy(u);if(ir&&ir.ok){zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());break;}}catch(e){}
         }
       }
     }
     const cover=d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM);
-    if(cover){try{const cr=await fetch(cover);if(cr.ok)zip.file('cover.jpg',await cr.blob());}catch(e){}}
+    if(cover){try{const cr=await fetchProxy(cover);if(cr&&cr.ok)zip.file('cover.jpg',await cr.blob());}catch(e){}}
     if(!done)throw new Error('音訊下載失敗');
     box.textContent='壓縮緊…';
     const blob=await zip.generateAsync({type:'blob'});
