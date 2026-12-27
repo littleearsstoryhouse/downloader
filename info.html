@@ -75,7 +75,6 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
       <button class="btn-sub" id="copyBtn" type="button">複製清單</button>
       <button class="btn-sub" id="logoutBtn" type="button">登出</button>
       <button class="btn-sub" type="button" onclick="openNewCard()">＋ 新卡</button>
-      <button class="btn-sub" type="button" onclick="openIconStudio()">🎨 圖示</button>
       <button class="btn-sub" type="button" onclick="openClubCatalog()">⭐ Club 目錄</button>
       <button class="btn-sub" type="button" onclick="openTimer()">⏱️ 計時卡</button>
       <button class="btn-sub" type="button" onclick="openPlayers()">🎧 播放器</button>
@@ -518,6 +517,7 @@ window.openEdit=async(id)=>{
     const d=await cardDetail(id);modalCard=d;
     const cover=(d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM))||c.cover||'';
     const chapters=((d||{}).content||{}).chapters||[];
+    const imap=await iconMapAll();
     let h='<b style="font-size:13px">Edit</b>';
     if(!modalOwn)h+='<p class="note">呢張唔係你自己嘅 MYO，改唔到原卡。先 Duplicate 做自己卡，再 Edit 副本。</p>'
       +'<button class="btn-sub" onclick="dupCard(\''+id+'\')">Duplicate</button>';
@@ -529,7 +529,7 @@ window.openEdit=async(id)=>{
       +'<label>上傳 ZIP（入面 mp3 + icons/ + cover.jpg，會加落呢張卡）</label><input type="file" id="editZip" accept=".zip" '+(modalOwn?'':'disabled')+'>'
       +'<label>曲目圖示（撳每首下面揀圖）</label><div id="editTracks">'
       +chapters.map((ch,ci)=>(ch.tracks||[]).map((tr,ti)=>
-        '<div style="padding:5px 0;border-bottom:1px solid #eef5f0"><div>'+(ci+1)+'. '+escapeHtml(tr.title||ch.title||'曲目')+'</div>'
+        '<div style="padding:5px 0;border-bottom:1px solid #eef5f0"><div style="display:flex;align-items:center;gap:8px">'+(()=>{const ic=(tr.display&&tr.display.icon16x16)||(ch.display&&ch.display.icon16x16)||'';const mid=ic.startsWith('yoto:#')?ic.slice(6):'';return imap[mid]?'<img src="'+imap[mid]+'" width="32" height="32" style="image-rendering:pixelated;background:#123;border-radius:4px">':'<span style="width:32px;text-align:center;color:#999">無圖</span>';})()+'<span>'+(ci+1)+'. '+escapeHtml(tr.title||ch.title||'曲目')+'</span></div>'
         +(modalOwn?'<input type="file" accept="image/*" onchange="editTrackIcon(\''+id+'\','+ci+','+ti+',this)"> '+'<button class="btn-sub" onclick="clearTrackIcon('+ci+','+ti+')">Del 圖示</button>':'')
         +'</div>').join('')).join('')
       +'</div>'
