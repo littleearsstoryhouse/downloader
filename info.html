@@ -530,7 +530,7 @@ window.openEdit=async(id)=>{
       +'<label>曲目圖示（撳每首下面揀圖）</label><div id="editTracks">'
       +chapters.map((ch,ci)=>(ch.tracks||[]).map((tr,ti)=>
         '<div style="padding:5px 0;border-bottom:1px solid #eef5f0"><div style="display:flex;align-items:center;gap:8px">'+(()=>{const ic=(tr.display&&tr.display.icon16x16)||(ch.display&&ch.display.icon16x16)||'';const mid=ic.startsWith('yoto:#')?ic.slice(6):'';return imap[mid]?'<img src="'+imap[mid]+'" width="32" height="32" style="image-rendering:pixelated;background:#123;border-radius:4px">':'<span style="width:32px;text-align:center;color:#999">無圖</span>';})()+'<span>'+(ci+1)+'. '+escapeHtml(tr.title||ch.title||'曲目')+'</span></div>'
-        +(modalOwn?'<input type="file" accept="image/*" onchange="editTrackIcon(\''+id+'\','+ci+','+ti+',this)"> '+'<button class="btn-sub" onclick="clearTrackIcon('+ci+','+ti+')">Del 圖示</button>':'')
+        +(modalOwn?'<input type="file" accept="image/*" onchange="editTrackIcon(\''+id+'\','+ci+','+ti+',this)"> ':'')
         +'</div>').join('')).join('')
       +'</div>'
       +'<p class="note" id="editStatus"></p>'
@@ -1073,11 +1073,23 @@ window.importShareLink=async()=>{
   const st=$('toolStatus');const link=$('shareLink').value.trim();
   if(!link)return;st.textContent='讀分享連結緊…';
   try{
-    const r=await fetchProxy(link);if(!r)throw new Error('攞唔到分享頁');
-    const html=await r.text();
-    const m=html.match(/"cardId"\s*:\s*"([A-Za-z0-9]{5})"/)||html.match(/cardId[=/]([A-Za-z0-9]{5})/);
-    if(!m)throw new Error('分享頁搵唔到卡編號，可以用你個 downloader 網站 down ZIP 再上傳。');
-    const d=await cardDetail(m[1]);if(!d)throw new Error('攞唔到張卡資料');
+    const token=(link.match(/\/s\/([A-Za-z0-9_-]+)/)||[])[1]||'';
+    let d=null;
+    if(token){
+      for(const p of ['/share/'+token,'/card/share/'+token,'/content/share/'+token,'/card/family/library/share/'+token]){
+        try{const x=await api(p);const cand=x.card||x;
+          if(cand&&(cand.content||cand.title)){d=cand;break;}
+          const cid=cand&&(cand.cardId||cand.id);
+          if(cid){d=await cardDetail(cid);if(d)break;}}catch(e){}
+      }
+    }
+    if(!d){
+      const r=await fetchProxy(link);
+      if(r){const html=await r.text();
+        const m=html.match(/"cardId"\s*:\s*"([A-Za-z0-9]{5})"/)||html.match(/cardId[=/]([A-Za-z0-9]{5})/);
+        if(m)d=await cardDetail(m[1]);}
+    }
+    if(!d)throw new Error('匯入唔到呢條分享連結，可以用你個 downloader 網站 down ZIP 再上傳整卡。');
     const body=contentOf(d);body.title=(d.title||'分享卡')+' (副本)';
     await apiPost('/content',body);
     st.textContent='匯入好啦 ✅';await loadLibrary();
