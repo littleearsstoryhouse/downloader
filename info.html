@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我嘅 Yoto 卡 · little ears story house</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:12px;background:#f4f9f5;color:#17302e}
+header{background:#123332;color:#fff;padding:14px 14px 12px}
+header h1{font-size:14px;margin:0}
+header p{margin:3px 0 0;color:#b9d2c0}
+main{max-width:900px;margin:0 auto;padding:12px}
+.panel{background:#fff;border:1px solid #d7e5da;border-radius:14px;padding:12px;margin-bottom:12px}
+.panel h2{font-size:13px;margin:0 0 8px}
+label{display:block;margin:8px 0 4px;color:#5a6b63}
+input[type=text],input[type=search],select{width:100%;padding:10px;border:1px solid #b9d2c0;border-radius:10px;font-size:12px;background:#fff;color:#17302e}
+button{border:0;border-radius:10px;padding:10px 14px;font-size:12px;cursor:pointer;min-height:40px}
+.btn-main{background:#ffd166;color:#231a00;font-weight:700;width:100%;margin-top:10px}
+.btn-sub{background:#eef5f0;color:#17302e;border:1px solid #b9d2c0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row button{flex:1}
+code{word-break:break-all;background:#eef5f0;padding:2px 5px;border-radius:6px}
+details{margin-top:8px}
+summary{cursor:pointer;color:#123332;font-weight:700;padding:6px 0}
+ol{margin:6px 0;padding-left:20px;line-height:1.9}
+.note{color:#5a6b63;line-height:1.7}
+.err{background:#fde8e8;border:1px solid #f3b8b8;border-radius:10px;padding:10px;margin-top:10px;display:none;white-space:pre-wrap}
+.ok{background:#e8f6ec;border:1px solid #b9d2c0;border-radius:10px;padding:10px;margin-top:10px;display:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tabs button{background:#fff;border:1px solid #b9d2c0;color:#17302e;padding:8px 10px;min-height:36px}
+.tabs button.on{background:#123332;color:#fff;border-color:#123332}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.card{background:#fff;border:1px solid #d7e5da;border-radius:12px;overflow:hidden}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#eef5f0}
+.card .noimg{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#123332;color:#ffd166;font-size:20px;font-weight:700}
+.card .body{padding:8px}
+.card .title{font-weight:700;line-height:1.45;word-break:break-word}
+.badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.badge{background:#fff3d6;border:1px solid #f3d38a;border-radius:999px;padding:2px 7px}
+.badge.club{background:#e8f6ec;border-color:#0a7a2f;color:#0a7a2f}
+.badge.myo{background:#eef5f0;border-color:#123332}
+.badge.shared{background:#fff8e6}
+.meta{color:#5a6b63;margin-top:5px;line-height:1.6}
+footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>我嘅 Yoto 卡</h1>
+  <p>little ears story house · 登入自己 Yoto 戶口，睇曬全部卡</p>
+</header>
+<main>
+  <section class="panel" id="setupPanel">
+    <h2>登入 Yoto 戶口</h2>
+    <p class="note">密碼只會喺 Yoto 官方登入頁輸入，呢頁唔會見到你密碼。呢頁只要求唯讀權限：睇家庭卡庫同自己嘅 Make Your Own，唔可以改或者刪你啲卡。登入憑證只存喺你部機嘅瀏覽器。</p>
+    <label for="clientId">Yoto Client ID（第一次設定先要填，之後會記住）</label>
+    <input type="text" id="clientId" placeholder="貼上你喺 dashboard.yoto.dev 攞到嘅 Client ID" autocomplete="off">
+    <button class="btn-main" id="loginBtn">用 Yoto 戶口登入</button>
+    <div class="err" id="errBox"></div>
+    <details>
+      <summary>第一次設定點做（免費，做一次就得）</summary>
+      <ol>
+        <li>去 <a href="https://dashboard.yoto.dev" target="_blank" rel="noopener">dashboard.yoto.dev</a>，用你 Yoto 戶口登入。</li>
+        <li>Create app，類型揀 <b>Public Client</b>。</li>
+        <li>Allowed Callback URLs 貼呢條：<br><code id="callbackUrl"></code> <button class="btn-sub" id="copyCallback" type="button">複製</button></li>
+        <li>Scopes 剔呢三個：<code>family:library:view</code>、<code>user:content:view</code>、<code>offline_access</code>。</li>
+        <li>Copy 個 <b>Client ID</b> 貼返上面格仔，再撳登入。Client ID 唔係密碼；如果有 Client Secret，唔好貼出嚟，呢頁唔需要。</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="panel hidden" id="libraryPanel">
+    <h2 id="libraryTitle">全部卡</h2>
+    <input type="search" id="search" placeholder="搜尋卡名">
+    <div class="tabs" id="tabs"></div>
+    <div class="row">
+      <select id="sort" style="flex:1">
+        <option value="name">排序：卡名 A–Z</option>
+        <option value="recent">排序：最近播放</option>
+      </select>
+      <button class="btn-sub" id="reloadBtn" type="button">重新載入</button>
+      <button class="btn-sub" id="copyBtn" type="button">複製清單</button>
+      <button class="btn-sub" id="logoutBtn" type="button">登出</button>
+    </div>
+    <div class="ok" id="okBox"></div>
+    <div class="err" id="errBox2"></div>
+    <p class="note" id="statusLine"></p>
+    <div class="grid" id="grid"></div>
+    <details>
+      <summary>檢查資料（分類唔啱嗰陣截圖俾我睇）</summary>
+      <p class="note" id="debugLine"></p>
+    </details>
+  </section>
+</main>
+<footer>本頁由 little ears story house 製作，並非 Yoto 官方網站。卡片資料嚟自你自己 Yoto 戶口，只喺你部機顯示。<br>© little ears story house</footer>
+
+<script>
+const AUTH='https://login.yotoplay.com';
+const API='https://api.yotoplay.com';
+const SCOPES='family:library:view user:content:view offline_access';
+const LS_CLIENT='yoto_my_library_client_id';
+const LS_TOKENS='yoto_my_library_tokens';
+let cards=[];
+let activeTab='all';
+let debugInfo={};
+
+const $=id=>document.getElementById(id);
+const redirectUri=()=>location.origin+location.pathname;
+$('callbackUrl').textContent=redirectUri();
+$('clientId').value=localStorage.getItem(LS_CLIENT)||'';
+
+function showErr(msg,box){const b=$(box||'errBox');b.textContent=msg;b.style.display='block';}
+function hideErr(box){$(box||'errBox').style.display='none';}
+function b64url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function randomStr(bytes){const a=new Uint8Array(bytes);crypto.getRandomValues(a);return b64url(a.buffer);}
+
+$('copyCallback').onclick=async()=>{try{await navigator.clipboard.writeText(redirectUri());$('copyCallback').textContent='已複製';}catch(e){}};
+
+$('loginBtn').onclick=async()=>{
+  hideErr();
+  const clientId=$('clientId').value.trim();
+  if(!clientId){showErr('要先填 Client ID。未有嘅話，開下面「第一次設定點做」跟住做，免費嘅。');return;}
+  if(location.protocol==='file:'){showErr('呢頁要放上 https 網站先登入到（例如你個 GitHub 網站），直接開檔案登入唔到。');return;}
+  localStorage.setItem(LS_CLIENT,clientId);
+  const verifier=randomStr(32);
+  const challenge=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+  const state=randomStr(16);
+  sessionStorage.setItem('yoto_pkce_verifier',verifier);
+  sessionStorage.setItem('yoto_oauth_state',state);
+  const params=new URLSearchParams({audience:API,scope:SCOPES,response_type:'code',client_id:clientId,code_challenge:challenge,code_challenge_method:'S256',redirect_uri:redirectUri(),state});
+  location.href=AUTH+'/authorize?'+params.toString();
+};
+
+function saveTokens(t){
+  const exp=t.expires_in?Date.now()+t.expires_in*1000:Date.now()+3600*1000;
+  localStorage.setItem(LS_TOKENS,JSON.stringify({access:t.access_token,refresh:t.refresh_token,exp}));
+}
+function getTokens(){try{return JSON.parse(localStorage.getItem(LS_TOKENS));}catch(e){return null;}}
+
+async function tokenRequest(body){
+  const r=await fetch(AUTH+'/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error('登入失敗（'+r.status+'）'+(data.error_description||data.error?'：'+(data.error_description||data.error):''));
+  return data;
+}
+async function refreshTokens(){
+  const t=getTokens();const clientId=localStorage.getItem(LS_CLIENT);
+  if(!t||!t.refresh||!clientId)throw new Error('登入已過期，請重新登入。');
+  const data=await tokenRequest({grant_type:'refresh_token',client_id:clientId,refresh_token:t.refresh});
+  saveTokens(data);return getTokens();
+}
+async function ensureToken(){
+  let t=getTokens();
+  if(!t)throw new Error('未登入。');
+  if(t.exp<Date.now()+60000)t=await refreshTokens();
+  return t.access;
+}
+async function api(path){
+  let token=await ensureToken();
+  let r=await fetch(API+path,{headers:{Authorization:'Bearer '+token}});
+  if(r.status===401){token=(await refreshTokens()).access;r=await fetch(API+path,{headers:{Authorization:'Bearer '+token}});}
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(path+' 讀唔到（'+r.status+'）'+(data.message?'：'+data.message:''));
+  return data;
+}
+
+function asArray(data){
+  if(Array.isArray(data))return data;
+  if(data&&Array.isArray(data.cards))return data.cards;
+  if(data&&Array.isArray(data.items))return data.items;
+  if(data&&Array.isArray(data.groups))return data.groups;
+  return [];
+}
+function pick(obj,paths){
+  for(const p of paths){let v=obj;for(const k of p.split('.')){v=v&&v[k];}if(v)return v;}
+  return null;
+}
+function classify(raw,inMine){
+  const tags=new Set();
+  if(inMine)tags.add('myo');
+  const hints=[];
+  (function walk(o,depth){
+    if(!o||typeof o!=='object'||depth>4)return;
+    for(const [k,v] of Object.entries(o)){
+      if(/origin|source|availab|owner|access|subscri|club|shar|entitle|licen|purchas|collection|type/i.test(k)&&typeof v!=='object')hints.push(k+'='+v);
+      else if(typeof v==='object')walk(v,depth+1);
+    }
+  })(raw,0);
+  const h=hints.join(' ').toLowerCase();
+  if(/club/.test(h))tags.add('club');
+  if(/shar|family/.test(h)&&!/owner.*(me|self|true)/.test(h))tags.add('shared');
+  if(/myo|make.?your.?own/.test(h))tags.add('myo');
+  if(!tags.size)tags.add('library');
+  return {tags:[...tags],hints};
+}
+function normalize(raw,inMine){
+  const id=pick(raw,['cardId','contentId','id','_id'])||Math.random().toString(36).slice(2);
+  const title=pick(raw,['title','metadata.title','content.title','name'])||'（無名）';
+  const cover=pick(raw,['content.cover.imageL','content.cover.imageM','metadata.cover.imageL','metadata.cover.imageM','cover.imageL','cover.imageM','imageUrl','content.imageUrl']);
+  const author=pick(raw,['metadata.author','author','content.author']);
+  const lastPlayed=pick(raw,['lastPlayedAt','lastPlayed','updatedAt','createdAt']);
+  const c=classify(raw,inMine);
+  return {id:String(id),title,cover,author,lastPlayed,tags:c.tags,hints:c.hints,rawKeys:Object.keys(raw||{})};
+}
+
+async function loadLibrary(){
+  hideErr('errBox2');$('statusLine').textContent='載入緊你啲卡…';
+  const results=await Promise.allSettled([api('/card/family/library'),api('/content/mine'),api('/card/family/library/groups')]);
+  const lib=results[0].status==='fulfilled'?asArray(results[0].value):[];
+  const mine=results[1].status==='fulfilled'?asArray(results[1].value):[];
+  const groups=results[2].status==='fulfilled'?asArray(results[2].value):[];
+  debugInfo={library:lib.length,myo:mine.length,groups:groups.length,
+    errors:results.filter(r=>r.status==='rejected').map(r=>String(r.reason&&r.reason.message||r.reason)),
+    sampleKeys:(lib[0]?Object.keys(lib[0]):[]),mineKeys:(mine[0]?Object.keys(mine[0]):[])};
+  if(results[0].status==='rejected'&&results[1].status==='rejected'){
+    throw new Error(debugInfo.errors.join('\n')||'讀唔到卡庫。');
+  }
+  const mineIds=new Set(mine.map(c=>String(pick(c,['cardId','contentId','id','_id']))));
+  const map=new Map();
+  for(const c of lib){const n=normalize(c,mineIds.has(String(pick(c,['cardId','contentId','id','_id']))));map.set(n.id,n);}
+  for(const c of mine){const n=normalize(c,true);if(!map.has(n.id))map.set(n.id,n);else{const old=map.get(n.id);if(!old.tags.includes('myo'))old.tags.push('myo');}}
+  cards=[...map.values()];
+  $('setupPanel').classList.add('hidden');
+  $('libraryPanel').classList.remove('hidden');
+  render();
+}
+const TAB_DEFS=[['all','全部'],['library','買咗／其他'],['club','Club'],['shared','分享俾我'],['myo','Make Your Own']];
+function countTab(key){return key==='all'?cards.length:cards.filter(c=>c.tags.includes(key)).length;}
+function badgeHtml(tags){
+  const names={library:'卡庫',club:'Club',shared:'分享俾我',myo:'MYO'};
+  return tags.map(t=>'<span class="badge '+t+'">'+names[t]+'</span>').join('');
+}
+function render(){
+  $('tabs').innerHTML=TAB_DEFS.map(([k,label])=>'<button type="button" data-tab="'+k+'" class="'+(activeTab===k?'on':'')+'">'+label+' '+countTab(k)+'</button>').join('');
+  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;render();});
+  const q=$('search').value.trim().toLowerCase();
+  let list=cards.filter(c=>(activeTab==='all'||c.tags.includes(activeTab))&&(!q||c.title.toLowerCase().includes(q)));
+  if($('sort').value==='recent')list.sort((a,b)=>String(b.lastPlayed||'').localeCompare(String(a.lastPlayed||'')));
+  else list.sort((a,b)=>a.title.localeCompare(b.title));
+  $('libraryTitle').textContent='全部卡（'+cards.length+' 張）';
+  $('statusLine').textContent='而家顯示 '+list.length+' 張。';
+  $('grid').innerHTML=list.map(c=>
+    '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="">':'<div class="noimg">'+escapeHtml(c.title.slice(0,1))+'</div>')+
+    '<div class="body"><div class="title">'+escapeHtml(c.title)+'</div>'+
+    (c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')+
+    '<div class="badges">'+badgeHtml(c.tags)+'</div></div></div>').join('')||'<p class="note">呢類暫時無卡，或者分類未認到。開下面「檢查資料」截圖俾我，我幫你調。</p>';
+  $('debugLine').textContent='家庭卡庫 '+debugInfo.library+' 張 · MYO '+debugInfo.myo+' 張 · Groups '+debugInfo.groups+' 個'+
+    (debugInfo.errors&&debugInfo.errors.length?' · 錯誤：'+debugInfo.errors.join('；'):'')+
+    ' · 卡庫欄位：'+(debugInfo.sampleKeys||[]).join(', ')+' · MYO 欄位：'+(debugInfo.mineKeys||[]).join(', ');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+$('search').oninput=render;
+$('sort').onchange=render;
+$('reloadBtn').onclick=()=>loadLibrary().catch(e=>showErr(String(e.message||e),'errBox2'));
+$('copyBtn').onclick=async()=>{
+  const lines=['我嘅 Yoto 卡（共 '+cards.length+' 張）'];
+  for(const [k,label] of TAB_DEFS.slice(1)){
+    const list=cards.filter(c=>c.tags.includes(k)).sort((a,b)=>a.title.localeCompare(b.title));
+    if(list.length){lines.push('','【'+label+' '+list.length+' 張】',...list.map(c=>'- '+c.title));}
+  }
+  try{await navigator.clipboard.writeText(lines.join('\n'));const b=$('okBox');b.textContent='清單已複製，可以貼去 WhatsApp 或者備忘錄。';b.style.display='block';}
+  catch(e){showErr('複製唔到，請再試一次。','errBox2');}
+};
+$('logoutBtn').onclick=()=>{localStorage.removeItem(LS_TOKENS);location.href=redirectUri();};
+
+(async()=>{
+  const params=new URLSearchParams(location.search);
+  const code=params.get('code');
+  if(code){
+    try{
+      if(params.get('state')!==sessionStorage.getItem('yoto_oauth_state'))throw new Error('登入狀態對唔上，請重新登入。');
+      const clientId=localStorage.getItem(LS_CLIENT);
+      const data=await tokenRequest({grant_type:'authorization_code',client_id:clientId,code_verifier:sessionStorage.getItem('yoto_pkce_verifier'),code,redirect_uri:redirectUri()});
+      saveTokens(data);
+      sessionStorage.removeItem('yoto_pkce_verifier');sessionStorage.removeItem('yoto_oauth_state');
+      history.replaceState(null,'',redirectUri());
+    }catch(e){showErr(String(e.message||e));return;}
+  }
+  if(params.get('error')){showErr('Yoto 登入無完成：'+params.get('error'));return;}
+  if(getTokens()){
+    try{await loadLibrary();}
+    catch(e){showErr(String(e.message||e)+'\n如果係登入過期，撳下面重新登入就得。');}
+  }
+})();
+</script>
+</body>
+</html>
