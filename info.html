@@ -44,6 +44,8 @@ ol{margin:6px 0;padding-left:20px;line-height:1.9}
 .meta{color:#5a6b63;margin-top:5px;line-height:1.6}
 footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
 .hidden{display:none}
+#modalWrap{display:none;position:fixed;inset:0;background:rgba(10,30,28,.55);z-index:50;align-items:flex-end;justify-content:center}
+#modalBox{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
 .card .row{flex-wrap:wrap}.card .btn-sub{flex:1 1 40%;padding:6px 2px;font-size:12px}
 </style>
 </head>
@@ -79,6 +81,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
     <div class="grid" id="grid"></div>
   </section>
 </main>
+<div id="modalWrap" onclick="if(event.target===this)closeModal()"><div id="modalBox"><div style="text-align:right"><button class="btn-sub" onclick="closeModal()">✕ 關閉</button></div><div id="modalBody"></div></div></div>
 <footer>本頁由 little ears story house 製作，並非 Yoto 官方網站。卡片資料嚟自你自己 Yoto 戶口，只喺你部機顯示。<br>© little ears story house</footer>
 
 <script>
@@ -228,10 +231,10 @@ function render(){
   $('libraryTitle').textContent='全部卡（'+cards.length+' 張）';
   $('statusLine').textContent='而家顯示 '+list.length+' 張。';
   $('grid').innerHTML=list.map(c=>
-    '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="">':'<div class="noimg">'+escapeHtml(c.title.slice(0,1))+'</div>')+
-    '<div class="body"><div class="title">'+escapeHtml(c.title)+'</div>'+
+    '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">':'<div class="noimg" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">'+escapeHtml(c.title.slice(0,1))+'</div>')+
+    '<div class="body"><div class="title" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">'+escapeHtml(c.title)+'</div>'+
     (c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="editCard(\''+c.id+'\')">編輯</button><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">下載 ZIP</button><button class="btn-sub" onclick="showIcons(\''+c.id+'\',this)">睇圖示</button><button class="btn-sub" onclick="iconCard(\''+c.id+'\')">改圖示</button><button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button></div>':(c.tags.includes('club')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="dlCard(\''+c.id+'\',this)">下載曲目</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">下載 ZIP</button><button class="btn-sub" onclick="showIcons(\''+c.id+'\',this)">睇圖示</button></div>':''))+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own||c.tags.includes('club')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">ZIP</button><button class="btn-sub" onclick="openEdit(\''+c.id+'\')">Edit</button></div>':'')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
 
 async function apiPost(path,body){
@@ -401,6 +404,204 @@ window.showIcons=async(id,btn)=>{
     box.innerHTML=rows.map((r,i)=>'<div style="display:flex;align-items:center;gap:6px;margin:3px 0">'+(r.url?'<img src="'+r.url+'" width="32" height="32" style="image-rendering:pixelated;background:#123">':'<span style="width:32px;text-align:center">—</span>')+'<span>'+(i+1)+'. '+escapeHtml(r.title)+(r.url?'':'（攞唔到圖）')+'</span></div>').join('');
   }catch(e){box.textContent=String(e.message||e);}
 };
+
+// ---- Card modal + Edit modal (MYO Magic style) ----
+let modalCard=null, modalOwn=false;
+async function iconMapAll(){
+  const m={};
+  for(const p of ['/media/displayIcons/user/yoto','/media/displayIcons/user/me']){
+    try{const x=await api(p);for(const ic of (x.displayIcons||[]))if(ic.mediaId&&ic.url)m[ic.mediaId]=ic.url;}catch(e){}
+  }
+  return m;
+}
+async function signedTracks(id,d){
+  let tracks=[];const collect=x=>{for(const ch of (((x||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[]))tracks.push({ch,tr});};
+  collect(d);
+  if(!tracks.some(o=>/^https?:/.test(o.tr.trackUrl||''))){
+    for(const p of ['/card/'+id,'/content/'+id+'?signed=true','/card/'+id+'?signed=true']){
+      try{const x=await api(p);const b=tracks.length;collect(x.card||x);
+        if(tracks.slice(b).some(o=>/^https?:/.test(o.tr.trackUrl||''))){tracks=tracks.slice(b);break;}}catch(e){}
+    }
+  }
+  return tracks;
+}
+function openModal(html){$('modalBody').innerHTML=html;$('modalWrap').style.display='flex';}
+window.closeModal=()=>{$('modalWrap').style.display='none';};
+window.openCard=async(id)=>{
+  const c=cards.find(x=>x.id===id)||{};
+  openModal('<p class="note">載入緊…</p>');
+  try{
+    const d=await cardDetail(id);
+    const [imap,tracks]=await Promise.all([iconMapAll(),signedTracks(id,d)]);
+    const cover=(d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM))||c.cover||'';
+    let h='<div style="display:flex;gap:10px;align-items:flex-start">'
+      +(cover?'<img src="'+cover+'" style="width:84px;height:84px;object-fit:cover;border-radius:10px">':'')
+      +'<div><b style="font-size:13px">'+escapeHtml((d&&d.title)||c.title||id)+'</b>'
+      +(c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')
+      +'<div class="meta">'+tracks.length+' 首曲目</div></div></div>';
+    h+='<div style="margin-top:10px">'+tracks.map((o,i)=>{
+      const icon=(o.tr.display&&o.tr.display.icon16x16)||(o.ch.display&&o.ch.display.icon16x16)||'';
+      const mid=icon.startsWith('yoto:#')?icon.slice(6):'';
+      const url=/^https?:/.test(o.tr.trackUrl||'')?o.tr.trackUrl:'';
+      return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef5f0">'
+        +(imap[mid]?'<img src="'+imap[mid]+'" width="32" height="32" style="image-rendering:pixelated;background:#123;border-radius:4px">':'<span style="width:32px;text-align:center">—</span>')
+        +'<div style="flex:1;min-width:0"><div>'+(i+1)+'. '+escapeHtml(o.tr.title||o.ch.title||'曲目')+'</div>'
+        +(url?'<audio controls preload="none" src="'+url+'" style="width:100%;height:32px;margin-top:4px"></audio>':'<div class="meta">無播放連結</div>')
+        +'</div>'
+        +(url?'<a href="'+url+'" target="_blank" rel="noopener">下載</a>':'')
+        +'</div>';
+    }).join('')+'</div>';
+    openModal(h);
+  }catch(e){openModal('<p>'+escapeHtml(String(e.message||e))+'</p>');}
+};
+async function sha256hex(file){
+  const buf=await file.arrayBuffer();
+  const hash=await crypto.subtle.digest('SHA-256',buf);
+  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function uploadAudio(file,status){
+  const sha=await sha256hex(file);
+  const up=await api('/media/transcode/audio/uploadUrl?sha256='+sha+'&filename='+encodeURIComponent(file.name));
+  const u=up.upload||up;
+  if(u.uploadUrl){
+    const r=await fetch(u.uploadUrl,{method:'PUT',body:file});
+    if(!r.ok)throw new Error('上傳音訊失敗（'+r.status+'）');
+  }
+  for(let i=0;i<60;i++){
+    const t=await api('/media/upload/'+u.uploadId+'/transcoded?loudnorm=false');
+    const tr=t.transcode||t;
+    if(tr&&tr.transcodedSha256)return tr;
+    if(status)status('轉檔緊 '+file.name+'…');
+    await new Promise(r=>setTimeout(r,2000));
+  }
+  throw new Error('轉檔逾時：'+file.name);
+}
+async function uploadIconFile(file){
+  const token=await ensureToken();
+  const r=await fetch(API+'/media/displayIcons/user/me/upload?autoConvert=true&filename='+encodeURIComponent(file.name),
+    {method:'POST',headers:{Authorization:'Bearer '+token},body:file});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error('上傳圖示失敗（'+r.status+'）：'+JSON.stringify(data).slice(0,200));
+  const mid=(data.displayIcon||data).mediaId;
+  if(!mid)throw new Error('圖示上傳無 mediaId');
+  return 'yoto:#'+mid;
+}
+async function uploadCoverFile(file){
+  const token=await ensureToken();
+  const r=await fetch(API+'/media/coverImage/user/me/upload?autoconvert=true',
+    {method:'POST',headers:{Authorization:'Bearer '+token},body:file});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error('上傳封面失敗（'+r.status+'）：'+JSON.stringify(data).slice(0,200));
+  const url=data.mediaUrl||(data.coverImage&&(data.coverImage.mediaUrl||data.coverImage.url))||data.url
+    ||(data.cover&&(data.cover.imageL||data.cover.mediaUrl));
+  if(!url)throw new Error('封面上傳回覆無圖址：'+JSON.stringify(data).slice(0,200));
+  return url;
+}
+async function saveCard(id,d){
+  const body=contentOf(d);body.cardId=id;
+  await apiPost('/content',body);
+}
+window.openEdit=async(id)=>{
+  const c=cards.find(x=>x.id===id)||{};
+  modalOwn=!!c.own;
+  openModal('<p class="note">載入緊…</p>');
+  try{
+    const d=await cardDetail(id);modalCard=d;
+    const cover=(d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM))||c.cover||'';
+    const chapters=((d||{}).content||{}).chapters||[];
+    let h='<b style="font-size:13px">Edit</b>';
+    if(!modalOwn)h+='<p class="note">呢張唔係你自己嘅 MYO，改唔到原卡。先 Duplicate 做自己卡，再 Edit 副本。</p>'
+      +'<button class="btn-sub" onclick="dupCard(\''+id+'\')">Duplicate</button>';
+    h+='<label>卡名</label><input type="text" id="editTitle" value="'+escapeHtml((d&&d.title)||c.title||'')+'" '+(modalOwn?'':'disabled')+'>'
+      +'<div style="display:flex;gap:10px;align-items:center;margin-top:10px">'
+      +(cover?'<img src="'+cover+'" style="width:64px;height:64px;object-fit:cover;border-radius:8px">':'')
+      +'<div><div>封面 cover</div><input type="file" id="editCover" accept="image/*" '+(modalOwn?'':'disabled')+'></div></div>'
+      +'<label>加 MP3（可揀多個）</label><input type="file" id="editMp3" accept="audio/*,.mp3,.m4a" multiple '+(modalOwn?'':'disabled')+'>'
+      +'<label>上傳 ZIP（入面 mp3 + icons/ + cover.jpg，會加落呢張卡）</label><input type="file" id="editZip" accept=".zip" '+(modalOwn?'':'disabled')+'>'
+      +'<label>曲目圖示（撳每首下面揀圖）</label><div id="editTracks">'
+      +chapters.map((ch,ci)=>(ch.tracks||[]).map((tr,ti)=>
+        '<div style="padding:5px 0;border-bottom:1px solid #eef5f0"><div>'+escapeHtml(tr.title||ch.title||'曲目')+'</div>'
+        +(modalOwn?'<input type="file" accept="image/*" onchange="editTrackIcon(\''+id+'\','+ci+','+ti+',this)">':'')
+        +'</div>').join('')).join('')
+      +'</div>'
+      +'<p class="note" id="editStatus"></p>'
+      +(modalOwn?'<div class="row"><button class="btn-main" style="flex:1" onclick="saveEdit(\''+id+'\')">儲存</button>'
+        +'<button class="btn-sub" onclick="delCard(\''+id+'\',this)">刪除</button></div>':'');
+    openModal(h);
+  }catch(e){openModal('<p>'+escapeHtml(String(e.message||e))+'</p>');}
+};
+window.editTrackIcon=async(id,ci,ti,input)=>{
+  const st=$('editStatus');
+  try{
+    if(!input.files[0])return;
+    st.textContent='上傳圖示緊…';
+    const ref=await uploadIconFile(input.files[0]);
+    const ch=modalCard.content.chapters[ci];
+    ch.display=ch.display||{};ch.display.icon16x16=ref;
+    if(ch.tracks[ti]){ch.tracks[ti].display=ch.tracks[ti].display||{};ch.tracks[ti].display.icon16x16=ref;}
+    st.textContent='圖示好啦，撳「儲存」生效。';
+  }catch(e){st.textContent=String(e.message||e);}
+};
+async function addAudioFiles(id,files,iconFiles,status){
+  const d=modalCard;
+  d.content=d.content||{};d.content.chapters=d.content.chapters||[];
+  for(let i=0;i<files.length;i++){
+    status('上傳緊 '+(i+1)+'/'+files.length+'：'+files[i].name);
+    const tr=await uploadAudio(files[i],status);
+    const info=tr.transcodedInfo||{};
+    let iconRef=null;
+    if(iconFiles&&iconFiles[i]){status('上傳圖示緊…');iconRef=await uploadIconFile(iconFiles[i]);}
+    const title=files[i].name.replace(/\.[^.]+$/,'');
+    d.content.chapters.push({
+      key:String(d.content.chapters.length).padStart(2,'0'),title,
+      display:iconRef?{icon16x16:iconRef}:{},
+      tracks:[{key:'01',title,trackUrl:'yoto:#'+tr.transcodedSha256,
+        duration:info.duration||0,fileSize:info.fileSize||files[i].size,
+        channels:info.channels||2,format:info.format||'mp3',type:'audio',
+        display:iconRef?{icon16x16:iconRef}:{}}]
+    });
+  }
+}
+window.saveEdit=async(id)=>{
+  const st=$('editStatus');
+  try{
+    const d=modalCard;
+    d.title=$('editTitle').value.trim()||d.title;
+    const coverFile=$('editCover').files[0];
+    if(coverFile){st.textContent='上傳封面緊…';const url=await uploadCoverFile(coverFile);
+      d.metadata=d.metadata||{};d.metadata.cover={imageL:url};}
+    const mp3s=[...$('editMp3').files];
+    if(mp3s.length)await addAudioFiles(id,mp3s,null,s=>st.textContent=s);
+    const zipFile=$('editZip').files[0];
+    if(zipFile){
+      st.textContent='讀 ZIP 緊…';
+      if(!window.JSZip){await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
+      const zip=await JSZip.loadAsync(zipFile);
+      const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir&&!n.startsWith('__MACOSX'));
+      const audios=names.filter(n=>/\.(mp3|m4a|wav|ogg)$/i.test(n)).sort();
+      const icons=names.filter(n=>/icons?\//i.test(n)&&/\.(png|gif|jpe?g)$/i.test(n)).sort();
+      const coverName=names.find(n=>/(^|\/)cover\.(jpe?g|png)$/i.test(n));
+      if(coverName){st.textContent='上傳 ZIP 封面緊…';
+        const blob=await zip.files[coverName].async('blob');
+        const url=await uploadCoverFile(new File([blob],coverName.split('/').pop(),{type:blob.type||'image/jpeg'}));
+        d.metadata=d.metadata||{};d.metadata.cover={imageL:url};}
+      const audioFiles=[],iconFiles=[];
+      for(let i=0;i<audios.length;i++){
+        const blob=await zip.files[audios[i]].async('blob');
+        audioFiles.push(new File([blob],audios[i].split('/').pop(),{type:blob.type||'audio/mpeg'}));
+        if(icons[i]){const ib=await zip.files[icons[i]].async('blob');
+          iconFiles.push(new File([ib],icons[i].split('/').pop(),{type:ib.type||'image/png'}));}
+        else iconFiles.push(null);
+      }
+      if(audioFiles.length)await addAudioFiles(id,audioFiles,iconFiles,s=>st.textContent=s);
+    }
+    st.textContent='儲存緊…';
+    await saveCard(id,d);
+    st.textContent='儲存好啦 ✅ 重新載入緊…';
+    await loadLibrary();closeModal();
+  }catch(e){st.textContent=String(e.message||e);}
+};
+
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=render;
 $('sort').onchange=render;
