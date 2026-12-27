@@ -65,7 +65,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
         <li>去 <a href="https://dashboard.yoto.dev" target="_blank" rel="noopener">dashboard.yoto.dev</a>，用你 Yoto 戶口登入。</li>
         <li>Create app，類型揀 <b>Public Client</b>。</li>
         <li>Allowed Callback URLs 貼呢條：<br><code id="callbackUrl"></code> <button class="btn-sub" id="copyCallback" type="button">複製</button></li>
-        <li>Scopes 剔呢三個：<code>family:library:view</code>、<code>user:content:view</code>、<code>offline_access</code>。</li>
+        <li>Scopes 剔呢兩個：<code>family:library:view</code>、<code>user:content:view</code>。</li>
         <li>Copy 個 <b>Client ID</b> 貼返上面格仔，再撳登入。Client ID 唔係密碼；如果有 Client Secret，唔好貼出嚟，呢頁唔需要。</li>
       </ol>
     </details>
@@ -99,7 +99,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
 <script>
 const AUTH='https://login.yotoplay.com';
 const API='https://api.yotoplay.com';
-const SCOPES='family:library:view user:content:view offline_access';
+const SCOPES='family:library:view user:content:view';
 const LS_CLIENT='yoto_my_library_client_id';
 const LS_TOKENS='yoto_my_library_tokens';
 let cards=[];
