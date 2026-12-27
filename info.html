@@ -176,7 +176,7 @@ function classify(raw,inMine){
   })(raw,0);
   const h=hints.join(' ').toLowerCase();
   if(/club/.test(h))tags.add('club');
-  const st=String(raw.shareType||'').toLowerCase();if(st==='shared-digitally')tags.add('shared');if(st==='myo'||st==='myo-family')tags.add('myo');if(String(raw.reason||'')==='club-subscription-add')tags.add('club');if(st==='yoto'&&!tags.has('club'))tags.add('library');
+  const st=String(raw.shareType||'').toLowerCase();if(st==='shared-digitally')tags.add('shared');if(st==='myo'||st==='myo-family')tags.add('myo');const _au=(raw.card&&raw.card.metadata&&(raw.card.metadata.author||(raw.card.metadata.authors||[]).join('/')))||'';if(String(raw.reason||'')==='club-subscription-add'||(String(raw.reason||'')==='user-add'&&_au==='Yoto'))tags.add('club');if(st==='yoto'&&!tags.has('club'))tags.add('library');
   if(/myo|make.?your.?own/.test(h))tags.add('myo');
   if(!tags.size)tags.add('library');
   return {tags:[...tags],hints};
@@ -209,7 +209,6 @@ async function loadLibrary(){
   for(const c of lib){const n=normalize(c,mineIds.has(String(pick(c,['cardId','contentId','id','_id']))));map.set(n.id,n);}
   for(const c of mine){const n=normalize(c,true);if(!map.has(n.id))map.set(n.id,n);else{const old=map.get(n.id);if(old.title==='（無名）'&&n.title!=='（無名）')old.title=n.title;if(!old.cover&&n.cover)old.cover=n.cover;if(!old.author&&n.author)old.author=n.author;for(const t of n.tags)if(!old.tags.includes(t))old.tags.push(t);}}
   cards=[...map.values()];
-  (async()=>{const paths=['/card/family/library?view=club','/card/club/collection','/club/collection','/discover/club-collection','/card/family/club','/family/club/collection','/content/club','/card/family/library/club'];const out=[];for(const p of paths){try{const d=await api(p);out.push(p+'→'+asArray(d).length);}catch(e){out.push(p+'→'+String(e.message||e).slice(0,30));}}debugInfo.probe=out.join('、');render();})();
   $('setupPanel').classList.add('hidden');
   $('libraryPanel').classList.remove('hidden');
   render();
