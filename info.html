@@ -30,7 +30,12 @@ ol{margin:6px 0;padding-left:20px;line-height:1.9}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .tabs button{background:#fff;border:1px solid #b9d2c0;color:#17302e;padding:8px 10px;min-height:36px}
 .tabs button.on{background:#123332;color:#fff;border-color:#123332}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.toolbar button,.toolbar select{white-space:nowrap;width:100%;min-width:0}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #b9d2c0;border-top-color:#123332;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
 .card{background:#fff;border:1px solid #d7e5da;border-radius:12px;overflow:hidden}
 .card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#eef5f0}
 .card .noimg{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#123332;color:#ffd166;font-size:20px;font-weight:700}
@@ -45,7 +50,8 @@ ol{margin:6px 0;padding-left:20px;line-height:1.9}
 footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
 .hidden{display:none}
 #modalWrap{display:none;position:fixed;inset:0;background:rgba(10,30,28,.55);z-index:50;align-items:flex-end;justify-content:center}
-#modalBox{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
+#modalBox{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:0 14px 14px}
+#modalHead{position:sticky;top:0;background:#fff;padding:10px 0 6px;text-align:right;z-index:2}
 .card .row{flex-wrap:wrap}.card .btn-sub{flex:1 1 40%;padding:6px 2px;font-size:12px}
 </style>
 </head>
@@ -66,7 +72,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
     <h2 id="libraryTitle">全部卡</h2>
     <input type="search" id="search" placeholder="搜尋卡名">
     <div class="tabs" id="tabs"></div>
-    <div class="row">
+    <div class="toolbar">
       <select id="sort" style="flex:1">
         <option value="name">排序：卡名 A–Z</option>
         <option value="recent">排序：最近播放</option>
@@ -85,7 +91,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
     <div class="grid" id="grid"></div>
   </section>
 </main>
-<div id="modalWrap" onclick="if(event.target===this)closeModal()"><div id="modalBox"><div style="text-align:right"><button class="btn-sub" onclick="closeModal()">✕ 關閉</button></div><div id="modalBody"></div></div></div>
+<div id="modalWrap" onclick="if(event.target===this)closeModal()"><div id="modalBox"><div id="modalHead"><button class="btn-sub" onclick="closeModal()">✕ 關閉</button></div><div id="modalBody"></div></div></div>
 <footer>本頁由 little ears story house 製作，並非 Yoto 官方網站。卡片資料嚟自你自己 Yoto 戶口，只喺你部機顯示。<br>© little ears story house</footer>
 
 <script>
@@ -439,7 +445,7 @@ function openModal(html){$('modalBody').innerHTML=html;$('modalWrap').style.disp
 window.closeModal=()=>{$('modalWrap').style.display='none';};
 window.openCard=async(id)=>{
   const c=cards.find(x=>x.id===id)||{};
-  openModal('<p class="note">載入緊…</p>');
+  openModal('<p class="note"><span class="spinner"></span>載入緊…</p>');
   try{
     const d=await cardDetail(id);
     const [imap,tracks]=await Promise.all([iconMapAll(),signedTracks(id,d)]);
@@ -514,7 +520,7 @@ async function saveCard(id,d){
 window.openEdit=async(id)=>{
   const c=cards.find(x=>x.id===id)||{};
   modalOwn=!!c.own;
-  openModal('<p class="note">載入緊…</p>');
+  openModal('<p class="note"><span class="spinner"></span>載入緊…</p>');
   try{
     const d=await cardDetail(id);modalCard=d;
     const cover=(d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM))||c.cover||'';
