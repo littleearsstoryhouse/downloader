@@ -281,7 +281,7 @@ window.dlCard=async(id,btn)=>{if(btn)btn.textContent='載入緊…';let box=btn&
   hideErr('errBox2');$('okBox').textContent='攞緊下載連結…';$('okBox').scrollIntoView({behavior:'smooth',block:'center'});
   try{
     let d=await cardDetail(id);
-    let tracks=[];const collect=x=>{for(const ch of (((x||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[]))tracks.push(tr);};
+    let tracks=[];const collect=x=>{for(const ch of (((x||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[])){tr._icon=(tr.display&&tr.display.icon16x16)||(ch.display&&ch.display.icon16x16)||'';tracks.push(tr);}};
     collect(d);
     if(!tracks.some(t=>/^https?:/.test(t.trackUrl||''))){
       for(const p of ['/card/'+id,'/content/'+id+'?signed=true','/card/'+id+'?signed=true']){
@@ -358,7 +358,7 @@ window.zipCard=async(id,btn)=>{
   try{
     if(!window.JSZip){await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
     let d=await cardDetail(id);
-    let tracks=[];const collect=x=>{for(const ch of (((x||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[]))tracks.push(tr);};
+    let tracks=[];const collect=x=>{for(const ch of (((x||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[])){tr._icon=(tr.display&&tr.display.icon16x16)||(ch.display&&ch.display.icon16x16)||'';tracks.push(tr);}};
     collect(d);
     if(!tracks.some(t=>/^https?:/.test(t.trackUrl||''))){
       for(const p of ['/card/'+id,'/content/'+id+'?signed=true','/card/'+id+'?signed=true']){
@@ -382,9 +382,10 @@ window.zipCard=async(id,btn)=>{
         if(ext==='mp3'&&window.ID3Writer){try{const w=new ID3Writer(await blob.arrayBuffer());w.setFrame('TIT2',links[i].title||'').setFrame('TALB',title).setFrame('TRCK',String(i+1));w.addTag();blob=w.getBlob();}catch(e){}}
         zip.file(String(i+1).padStart(2,'0')+' - '+safe(links[i].title)+'.'+ext,blob);done++;
       }
-      const icon=links[i].display&&links[i].display.icon16x16;
-      if(icon&&icon.startsWith('yoto:#')&&iconMap[icon.slice(6)]){
-        try{const ir=await fetchProxy(iconMap[icon.slice(6)]);if(ir&&ir.ok)zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());}catch(e){}
+      const icon=links[i]._icon||'';
+      const iconUrl=icon.startsWith('yoto:#')?iconMap[icon.slice(6)]:(/^https?:/.test(icon)?icon:'');
+      if(iconUrl){
+        try{const ir=await fetchProxy(iconUrl);if(ir&&ir.ok)zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());}catch(e){}
       }
       finished++;box.textContent='下載緊 '+finished+'/'+links.length+'…';
     };
