@@ -74,8 +74,16 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
     <div class="tabs" id="tabs"></div>
     <div class="toolbar">
       <select id="sort" style="flex:1">
+        <option value="updated">排序：最近更新</option>
         <option value="name">排序：卡名 A–Z</option>
+        <option value="nameDesc">排序：卡名 Z–A</option>
         <option value="recent">排序：最近播放</option>
+        <option value="tracksDesc">排序：曲目多到少</option>
+        <option value="tracksAsc">排序：曲目少到多</option>
+        <option value="durDesc">排序：總時長長到短</option>
+        <option value="durAsc">排序：總時長短到長</option>
+        <option value="myoFirst">排序：MYO 置頂</option>
+        <option value="clubFirst">排序：Club 置頂</option>
       </select>
       <button class="btn-sub" id="copyBtn" type="button">複製清單</button>
       <button type="button" onclick="openNewCard()" style="background:#ffd166;color:#231a00;font-weight:700">＋ 新卡</button>
@@ -196,9 +204,12 @@ function normalize(raw,inMine){
   const title=pick(raw,['title','card.title','card.metadata.title','metadata.title','content.title','card.content.title','name','card.name'])||'（無名）';
   const cover=pick(raw,['card.metadata.cover.imageXL','card.metadata.cover.imageL','card.metadata.cover.imageM','card.metadata.cover.imageS','card.metadata.cover.url','metadata.cover.imageXL','metadata.cover.imageS','metadata.cover.url','card.content.cover.imageL','card.content.cover.imageM','content.cover.imageL','content.cover.imageM','card.metadata.cover.imageL','card.metadata.cover.imageM','metadata.cover.imageL','metadata.cover.imageM','card.cover.imageL','card.cover.imageM','cover.imageL','cover.imageM','card.metadata.cover','metadata.cover','card.content.cover','content.cover','imageUrl','card.imageUrl','content.imageUrl']);
   const author=pick(raw,['card.metadata.author','metadata.author','author','card.author','content.author']);
-  const lastPlayed=pick(raw,['lastPlayedAt','lastPlayed','updatedAt','createdAt']);
+  const lastPlayed=pick(raw,['lastPlayedAt','lastPlayed']);
+  const updated=pick(raw,['updatedAt','card.updatedAt','createdAt','card.createdAt']);
+  const chapters=((raw.card||raw).content||{}).chapters||[];
+  let trackCount=0,duration=0;for(const ch of chapters)for(const tr of (ch.tracks||[])){trackCount++;duration+=Number(tr.duration||0);}
   const c=classify(raw,inMine);
-  return {id:String(id),title,cover,author,lastPlayed,tags:c.tags,hints:c.hints,own:!!inMine,rawKeys:Object.keys(raw||{})};
+  return {id:String(id),title,cover,author,lastPlayed,updated,trackCount,duration,tags:c.tags,hints:c.hints,own:!!inMine};
 }
 
 async function loadLibrary(){
@@ -239,8 +250,17 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;showCount=60;render();});
   const q=$('search').value.trim().toLowerCase();
   let list=cards.filter(c=>(activeTab==='all'||c.tags.includes(activeTab))&&(!q||c.title.toLowerCase().includes(q)));
-  if($('sort').value==='recent')list.sort((a,b)=>String(b.lastPlayed||'').localeCompare(String(a.lastPlayed||'')));
-  else list.sort((a,b)=>a.title.localeCompare(b.title));
+  const sv=$('sort').value,byName=(a,b)=>a.title.localeCompare(b.title);
+  if(sv==='recent')list.sort((a,b)=>String(b.lastPlayed||'').localeCompare(String(a.lastPlayed||''))||byName(a,b));
+  else if(sv==='updated')list.sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||''))||byName(a,b));
+  else if(sv==='nameDesc')list.sort((a,b)=>byName(b,a));
+  else if(sv==='tracksDesc')list.sort((a,b)=>(b.trackCount||0)-(a.trackCount||0)||byName(a,b));
+  else if(sv==='tracksAsc')list.sort((a,b)=>(a.trackCount||0)-(b.trackCount||0)||byName(a,b));
+  else if(sv==='durDesc')list.sort((a,b)=>(b.duration||0)-(a.duration||0)||byName(a,b));
+  else if(sv==='durAsc')list.sort((a,b)=>(a.duration||0)-(b.duration||0)||byName(a,b));
+  else if(sv==='myoFirst')list.sort((a,b)=>(b.tags.includes('myo')-a.tags.includes('myo'))||byName(a,b));
+  else if(sv==='clubFirst')list.sort((a,b)=>(b.tags.includes('club')-a.tags.includes('club'))||byName(a,b));
+  else list.sort(byName);
   $('libraryTitle').textContent='全部卡（'+cards.length+' 張）';
   $('statusLine').textContent='而家顯示 '+Math.min(showCount,list.length)+' / '+list.length+' 張，向下碌自動載入更多。';
   $('grid').innerHTML=list.slice(0,showCount).map(c=>
