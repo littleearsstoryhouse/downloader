@@ -37,7 +37,7 @@ ol{margin:6px 0;padding-left:20px;line-height:1.9}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid #b9d2c0;border-top-color:#123332;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .card{background:#fff;border:1px solid #d7e5da;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;height:100%}
-.card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#eef5f0}
+.card img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:#eef5f0}
 .card .noimg{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#123332;color:#ffd166;font-size:20px;font-weight:700}
 .card .body{padding:8px;display:flex;flex-direction:column;flex:1}.card .row{margin-top:auto;padding-top:6px}
 .card .title{font-weight:700;line-height:1.45;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:35px}
@@ -78,7 +78,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
         <option value="recent">排序：最近播放</option>
       </select>
       <button class="btn-sub" id="copyBtn" type="button">複製清單</button>
-      <button class="btn-sub" type="button" onclick="openNewCard()">＋ 新卡</button>
+      <button type="button" onclick="openNewCard()" style="background:#ffd166;color:#231a00;font-weight:700">＋ 新卡</button>
       <button class="btn-sub" type="button" onclick="openClubCatalog()">⭐ Club 目錄</button>
       <button class="btn-sub" type="button" onclick="openTimer()">⏱️ 計時卡</button>
       <button class="btn-sub" type="button" onclick="openTools()">🧰 工具</button>
@@ -89,6 +89,8 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
     <div class="grid" id="grid"></div>
   </section>
 </main>
+<button id="topBtn" type="button" onclick="scrollTo({top:0,behavior:'smooth'})" style="display:none;position:fixed;right:14px;bottom:18px;z-index:60;background:#123332;color:#fff;border-radius:999px;width:44px;height:44px;padding:0">↑</button>
+<div id="toast" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:#123332;color:#fff;padding:10px 16px;border-radius:999px;max-width:90vw;text-align:center"></div>
 <div id="modalWrap" onclick="if(event.target===this)closeModal()"><div id="modalBox"><div id="modalHead"><button class="btn-sub" onclick="closeModal()">✕ 關閉</button></div><div id="modalBody"></div></div></div>
 <footer>本頁由 little ears story house 製作，並非 Yoto 官方網站。卡片資料嚟自你自己 Yoto 戶口，只喺你部機顯示。<br>© little ears story house</footer>
 
@@ -245,7 +247,7 @@ function render(){
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">':'<div class="noimg" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title" onclick="'+(bulkMode?'bulkPick(\''+c.id+'\',this.parentNode.parentNode)':'openCard(\''+c.id+'\')')+'" style="cursor:pointer">'+escapeHtml(c.title)+'</div>'+
     '<div class="meta">'+escapeHtml(c.author||'')+'</div>'+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+('<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">ZIP</button>'+(c.own?'<button class="btn-sub" onclick="openEdit(\''+c.id+'\')">Edit</button>':'')+'</div>')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+('<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">複製卡</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">ZIP</button>'+(c.own?'<button class="btn-sub" onclick="openEdit(\''+c.id+'\')">Edit</button>':'')+'</div>')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
 
 async function apiPost(path,body){
@@ -373,7 +375,7 @@ window.zipCard=async(id,btn)=>{
     }
     const zip=new JSZip();const safe=s=>String(s||'card').replace(/[\\/:*?"<>|]/g,'_');
     const title=(d&&d.title)||id;
-    let done=0,finished=0;
+    let done=0,finished=0,iconDone=0;
     const one=async i=>{
       const r=await fetchProxy(links[i].trackUrl);
       if(r&&r.ok){
@@ -385,7 +387,7 @@ window.zipCard=async(id,btn)=>{
       const icon=links[i]._icon||'';
       const iconUrl=icon.startsWith('yoto:#')?iconMap[icon.slice(6)]:(/^https?:/.test(icon)?icon:'');
       if(iconUrl){
-        try{const ir=await fetchProxy(iconUrl);if(ir&&ir.ok)zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());}catch(e){}
+        try{const ir=await fetchProxy(iconUrl);if(ir&&ir.ok)zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());iconDone++;}catch(e){}
       }
       finished++;box.textContent='下載緊 '+finished+'/'+links.length+'…';
     };
@@ -397,7 +399,7 @@ window.zipCard=async(id,btn)=>{
     box.textContent='壓縮緊…';
     const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=safe(title)+'.zip';a.click();
-    box.textContent='ZIP 下載好啦（'+done+' 首）✅';
+    box.textContent='';toast('ZIP 下載好啦（'+done+' 首，'+iconDone+' 個圖示）✅');
   }catch(e){box.textContent=String(e.message||e);}
   finally{btn.textContent='下載 ZIP';}
 };
@@ -453,7 +455,7 @@ window.openCard=async(id)=>{
     const [imap,tracks]=await Promise.all([iconMapAll(),signedTracks(id,d)]);
     const cover=(d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM))||c.cover||'';
     let h='<div style="display:flex;gap:10px;align-items:flex-start">'
-      +(cover?'<img src="'+cover+'" style="width:84px;height:84px;object-fit:cover;border-radius:10px">':'')
+      +(cover?'<img src="'+cover+'" style="width:84px;height:84px;object-fit:contain;border-radius:10px">':'')
       +'<div><b style="font-size:13px">'+escapeHtml((d&&d.title)||c.title||id)+'</b>'
       +'<div class="meta">'+escapeHtml(c.author||'')+'</div>'
       +'<div class="meta">'+tracks.length+' 首曲目</div>'+(cover?'<button class="btn-sub" onclick="downloadCover(\''+cover+'\',\''+escapeHtml((d&&d.title)||c.title||'cover').replace(/'/g,'')+'\')">下載封面（列印版）</button>':'')+'</div></div>';
@@ -530,10 +532,10 @@ window.openEdit=async(id)=>{
     const imap=await iconMapAll();
     let h='<b style="font-size:13px">Edit</b>';
     if(!modalOwn)h+='<p class="note">呢張唔係你自己嘅 MYO，改唔到原卡。先 Duplicate 做自己卡，再 Edit 副本。</p>'
-      +'<button class="btn-sub" onclick="dupCard(\''+id+'\')">Duplicate</button>';
+      +'<button class="btn-sub" onclick="dupCard(\''+id+'\')">複製卡</button>';
     h+='<label>卡名</label><input type="text" id="editTitle" value="'+escapeHtml((d&&d.title)||c.title||'')+'" '+(modalOwn?'':'disabled')+'>'
       +'<div style="display:flex;gap:10px;align-items:center;margin-top:10px">'
-      +(cover?'<img src="'+cover+'" style="width:64px;height:64px;object-fit:cover;border-radius:8px">':'')
+      +(cover?'<img src="'+cover+'" style="width:64px;height:64px;object-fit:contain;border-radius:8px">':'')
       +'<div><div>封面 cover</div><input type="file" id="editCover" accept="image/*" '+(modalOwn?'':'disabled')+'></div></div>'
       +'<label>加 MP3（可揀多個）</label><input type="file" id="editMp3" accept="audio/*,.mp3,.m4a" multiple '+(modalOwn?'':'disabled')+'>'
       +'<label>上傳 ZIP（入面 mp3 + icons/ + cover.jpg，會加落呢張卡）</label><input type="file" id="editZip" accept=".zip" '+(modalOwn?'':'disabled')+'>'
@@ -851,9 +853,9 @@ window.openClubCatalog=async()=>{
     const club=cards.filter(c=>c.tags.includes('club'));
     $('clubList').innerHTML='<input type="search" placeholder="搜尋 Club 卡" oninput="filterClubList(this.value)">'
       +'<div id="clubRows">'+club.map(c=>'<div class="clubRow" data-title="'+escapeHtml(c.title.toLowerCase())+'" style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #eef5f0">'
-      +(c.cover?'<img src="'+c.cover+'" width="36" height="36" style="border-radius:6px;object-fit:cover">':'')
+      +(c.cover?'<img src="'+c.cover+'" width="36" height="36" style="border-radius:6px;object-fit:contain">':'')
       +'<span style="flex:1">'+escapeHtml(c.title)+'</span>'
-      +'<button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button></div>').join('')+'</div>';
+      +'<button class="btn-sub" onclick="dupCard(\''+c.id+'\')">複製卡</button></div>').join('')+'</div>';
     return;
   }
   const missing=found.filter(x=>!mine.has(x.cardId||x.id));
@@ -1233,7 +1235,8 @@ window.clearTrackIcon=(ci,ti)=>{
 window.filterClubList=q=>{q=q.toLowerCase();document.querySelectorAll('.clubRow').forEach(r=>r.style.display=r.dataset.title.includes(q)?'flex':'none');};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=()=>{showCount=60;render();};
-window.addEventListener('scroll',()=>{if(innerHeight+scrollY>document.body.scrollHeight-600){showCount+=60;render();}},{passive:true});
+window.addEventListener('scroll',()=>{if(innerHeight+scrollY>document.body.scrollHeight-600){showCount+=60;render();}$('topBtn').style.display=scrollY>800?'block':'none';},{passive:true});
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500);}
 $('sort').onchange=render;
 $('reloadBtn').onclick=()=>loadLibrary().catch(e=>showErr(String(e.message||e),'errBox2'));
 $('copyBtn').onclick=async()=>{
