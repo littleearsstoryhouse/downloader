@@ -203,11 +203,12 @@ function normalize(raw,inMine){
 
 async function loadLibrary(){
   hideErr('errBox2');$('statusLine').textContent='載入緊你啲卡…';
-  const results=await Promise.allSettled([api('/card/family/library'),api('/card/family/library'),api('/card/family/library?view=groups'),api('/content/mine'),api('/content/mine'),api('/card/family/library/groups')]);
+  try{const cached=JSON.parse(localStorage.getItem('yoto_cards_cache')||'null');if(cached&&cached.length&&!cards.length){cards=cached;$('setupPanel').classList.add('hidden');$('libraryPanel').classList.remove('hidden');render();}}catch(e){}
+  const results=await Promise.allSettled([api('/card/family/library'),api('/content/mine')]);
   const mergeArr=idxs=>{const m=new Map();for(const i of idxs){if(results[i].status!=='fulfilled')continue;for(const c of asArray(results[i].value)){const k=String(pick(c,['cardId','contentId','id','_id']))+'|'+String(c.shareType||'');if(!m.has(k))m.set(k,c);}}return [...m.values()];};
-  const lib=mergeArr([0,1,2]);
-  const mine=mergeArr([3,4]);
-  const groups=results[5].status==='fulfilled'?asArray(results[5].value):[];
+  const lib=mergeArr([0]);
+  const mine=mergeArr([1]);
+  const groups=[];
   debugInfo={library:lib.length,myo:mine.length,groups:groups.length,attempts:results.map(r=>r.status==='fulfilled'?asArray(r.value).length:'err').join('/'),
     errors:results.filter(r=>r.status==='rejected').map(r=>String(r.reason&&r.reason.message||r.reason)),
     sampleKeys:(lib[0]?Object.keys(lib[0]):[]),mineKeys:(mine[0]?Object.keys(mine[0]):[]),shareTypes:[...new Set(lib.map(c=>String(c.shareType)))].join('/'),inFam:[...new Set(lib.map(c=>String(c.inFamilyLibrary)))].join('/'),cardKeys:(lib[0]&&lib[0].card?Object.keys(lib[0].card):[]),cardMetaKeys:(lib[0]&&lib[0].card&&lib[0].card.metadata?Object.keys(lib[0].card.metadata):[]),mineMetaKeys:(mine[0]&&mine[0].metadata?Object.keys(mine[0].metadata):[]),mineContentKeys:(mine[0]&&mine[0].content?Object.keys(mine[0].content):[]),creators:new Set(mine.map(c=>c.creatorEmail)).size,shareCounts:Object.entries(lib.reduce((a,c)=>(a[c.shareType]=(a[c.shareType]||0)+1,a),{})).map(([k,v])=>k+' '+v).join('、'),clients:[...new Set(lib.map(c=>c.card&&c.card.createdByClientId))].join('/'),coverShapes:[...new Set(lib.map(c=>{const cv=c.card&&c.card.metadata&&c.card.metadata.cover;return cv?(typeof cv==='string'?'string':Object.keys(cv).join('+')):'none';}))].join(' | '),yotoInFam:Object.entries(lib.filter(c=>c.shareType==='yoto').reduce((a,c)=>(a[c.inFamilyLibrary]=(a[c.inFamilyLibrary]||0)+1,a),{})).map(([k,v])=>k+' '+v).join('、'),provCount:new Set(lib.map(c=>c.provenanceId)).size,userCount:new Set(lib.map(c=>c.card&&c.card.userId)).size,contentKeys:[...new Set(lib.flatMap(c=>c.card&&c.card.content?Object.keys(c.card.content):[]))].join(', '),configKeys:[...new Set(lib.flatMap(c=>c.card&&c.card.content&&c.card.content.config?Object.keys(c.card.content.config):[]))].join(', '),reasonScan:(()=>{const found={};const walk=(o,p,d)=>{if(!o||typeof o!=='object'||d>5)return;for(const [k,v] of Object.entries(o)){if(k==='reason'||k==='availability')found[p+'.'+k+'='+(v||'空')+'/'+(o.shareType||'') ]=(found[p+'.'+k+'='+(v||'空')+'/'+(o.shareType||'') ]||0)+1;else if(typeof v==='object')walk(v,p+'.'+k,d+1);}};lib.forEach(c=>walk(c,'',0));return Object.entries(found).map(([k,v])=>k+'×'+v).join('、');})(),provGroups:(()=>{const m={};lib.forEach(c=>{if(c.provenanceId)m[c.provenanceId]=(m[c.provenanceId]||0)+1;});return Object.values(m).sort((a,b)=>b-a).slice(0,8).join('/');})(),authorReason:Object.entries(lib.filter(c=>c.shareType==='yoto').reduce((a,c)=>{const au=(c.card&&c.card.metadata&&(c.card.metadata.author||(c.card.metadata.authors||[]).join('/')))||'?';const k=c.reason+'|'+au;a[k]=(a[k]||0)+1;return a;},{})).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,v])=>k+'×'+v).join('、'),clubScan:(()=>{const found={};const walk=(o,p,d)=>{if(!o||typeof o!=='object'||d>5)return;for(const [k,v] of Object.entries(o)){if(typeof v==='string'&&/club|subscri|entitle|availab/i.test(k+'='+v))found[k+'='+v.slice(0,40)]=(found[k+'='+v.slice(0,40)]||0)+1;else if(typeof v==='object')walk(v,p+'.'+k,d+1);}};lib.forEach(c=>walk(c,'',0));return Object.entries(found).map(([k,v])=>k+'×'+v).join('、')||'無';})()};
@@ -220,7 +221,7 @@ async function loadLibrary(){
   const map=new Map();
   for(const c of lib){const n=normalize(c,mineIds.has(String(pick(c,['cardId','contentId','id','_id']))));map.set(n.id,n);}
   for(const c of mine){const n=normalize(c,true);if(!map.has(n.id))map.set(n.id,n);else{const old=map.get(n.id);old.own=true;if(old.title==='（無名）'&&n.title!=='（無名）')old.title=n.title;if(!old.cover&&n.cover)old.cover=n.cover;if(!old.author&&n.author)old.author=n.author;for(const t of n.tags)if(!old.tags.includes(t))old.tags.push(t);}}
-  cards=[...map.values()];
+  cards=[...map.values()];try{localStorage.setItem('yoto_cards_cache',JSON.stringify(cards));}catch(e){}
   $('setupPanel').classList.add('hidden');
   $('libraryPanel').classList.remove('hidden');
   render();
@@ -232,16 +233,17 @@ function badgeHtml(tags){
   const names={library:'卡庫',club:'Club',shared:'分享俾我',myo:'MYO'};
   return tags.map(t=>'<span class="badge '+t+'">'+names[t]+'</span>').join('');
 }
+let showCount=60;
 function render(){
   $('tabs').innerHTML=TAB_DEFS.map(([k,label])=>'<button type="button" data-tab="'+k+'" class="'+(activeTab===k?'on':'')+'">'+label+' '+countTab(k)+'</button>').join('');
-  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;render();});
+  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;showCount=60;render();});
   const q=$('search').value.trim().toLowerCase();
   let list=cards.filter(c=>(activeTab==='all'||c.tags.includes(activeTab))&&(!q||c.title.toLowerCase().includes(q)));
   if($('sort').value==='recent')list.sort((a,b)=>String(b.lastPlayed||'').localeCompare(String(a.lastPlayed||'')));
   else list.sort((a,b)=>a.title.localeCompare(b.title));
   $('libraryTitle').textContent='全部卡（'+cards.length+' 張）';
-  $('statusLine').textContent='而家顯示 '+list.length+' 張。';
-  $('grid').innerHTML=list.map(c=>
+  $('statusLine').textContent='而家顯示 '+Math.min(showCount,list.length)+' / '+list.length+' 張，向下碌自動載入更多。';
+  $('grid').innerHTML=list.slice(0,showCount).map(c=>
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">':'<div class="noimg" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title" onclick="'+(bulkMode?'bulkPick(\''+c.id+'\',this.parentNode.parentNode)':'openCard(\''+c.id+'\')')+'" style="cursor:pointer">'+escapeHtml(c.title)+'</div>'+
     (c.author?'<div class="meta">'+escapeHtml(c.author)+'</div>':'')+
@@ -1230,7 +1232,8 @@ window.clearTrackIcon=(ci,ti)=>{
 };
 window.filterClubList=q=>{q=q.toLowerCase();document.querySelectorAll('.clubRow').forEach(r=>r.style.display=r.dataset.title.includes(q)?'flex':'none');};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
-$('search').oninput=render;
+$('search').oninput=()=>{showCount=60;render();};
+window.addEventListener('scroll',()=>{if(innerHeight+scrollY>document.body.scrollHeight-600){showCount+=60;render();}},{passive:true});
 $('sort').onchange=render;
 $('reloadBtn').onclick=()=>loadLibrary().catch(e=>showErr(String(e.message||e),'errBox2'));
 $('copyBtn').onclick=async()=>{
