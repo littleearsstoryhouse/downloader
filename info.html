@@ -77,7 +77,6 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
       <button class="btn-sub" type="button" onclick="openNewCard()">＋ 新卡</button>
       <button class="btn-sub" type="button" onclick="openClubCatalog()">⭐ Club 目錄</button>
       <button class="btn-sub" type="button" onclick="openTimer()">⏱️ 計時卡</button>
-      <button class="btn-sub" type="button" onclick="openPlayers()">🎧 播放器</button>
       <button class="btn-sub" type="button" onclick="openTools()">🧰 工具</button>
     </div>
     <div class="ok" id="okBox"></div>
@@ -1043,9 +1042,6 @@ window.pickPodcast=async(feed,title)=>{
 // ---- More extras ----
 window.openTools=()=>{
   openModal('<b style="font-size:13px">🧰 其他工具</b>'
-  +'<label>Yoto 分享連結（複製做自己卡）</label>'
-  +'<div class="row"><input type="text" id="shareLink" placeholder="https://yoto.io/… 或 share 連結" style="flex:1">'
-  +'<button class="btn-sub" onclick="importShareLink()">匯入</button></div>'
   +'<label>封面建議搜尋</label>'
   +'<div class="row"><input type="text" id="coverSearch" placeholder="卡名／專輯名" style="flex:1">'
   +'<button class="btn-sub" onclick="searchCovers()">搜尋封面</button></div>'
