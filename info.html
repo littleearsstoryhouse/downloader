@@ -245,7 +245,7 @@ function render(){
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">':'<div class="noimg" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title" onclick="'+(bulkMode?'bulkPick(\''+c.id+'\',this.parentNode.parentNode)':'openCard(\''+c.id+'\')')+'" style="cursor:pointer">'+escapeHtml(c.title)+'</div>'+
     '<div class="meta">'+escapeHtml(c.author||'')+'</div>'+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+(c.own||c.tags.includes('club')||c.tags.includes('shared')?'<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">ZIP</button>'+(c.own?'<button class="btn-sub" onclick="openEdit(\''+c.id+'\')">Edit</button>':'')+'</div>':'')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+('<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">Duplicate</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">ZIP</button>'+(c.own?'<button class="btn-sub" onclick="openEdit(\''+c.id+'\')">Edit</button>':'')+'</div>')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
 
 async function apiPost(path,body){
