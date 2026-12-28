@@ -373,27 +373,28 @@ window.zipCard=async(id,btn)=>{
     }
     const zip=new JSZip();const safe=s=>String(s||'card').replace(/[\\/:*?"<>|]/g,'_');
     const title=(d&&d.title)||id;
-    let done=0;
-    for(let i=0;i<links.length;i++){
-      box.textContent='下載緊 '+(i+1)+'/'+links.length+'…';
-      const r=await fetchProxy(links[i].trackUrl);if(!r||!r.ok)continue;
-      const ext=(links[i].format||'mp3').replace('x-m4a','m4a');
-      let blob=await r.blob();
-      if(ext==='mp3'){try{await loadScript('https://cdn.jsdelivr.net/npm/browser-id3-writer@6.3.1/dist/browser-id3-writer.umd.min.js');const w=new ID3Writer(await blob.arrayBuffer());w.setFrame('TIT2',links[i].title||'').setFrame('TALB',title).setFrame('TRCK',String(i+1));w.addTag();blob=w.getBlob();}catch(e){}}
-      zip.file(String(i+1).padStart(2,'0')+' - '+safe(links[i].title)+'.'+ext,blob);done++;
-      const icon=links[i].display&&links[i].display.icon16x16;
-      if(icon&&icon.startsWith('yoto:#')){
-        const mid=icon.slice(6);
-        for(const u of [iconMap[mid],'https://card-content.yotoplay.com/yoto/'+mid].filter(Boolean)){
-          try{const ir=await fetchProxy(u);if(ir&&ir.ok){zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());break;}}catch(e){}
-        }
+    let done=0,finished=0;
+    const one=async i=>{
+      const r=await fetchProxy(links[i].trackUrl);
+      if(r&&r.ok){
+        const ext=(links[i].format||'mp3').replace('x-m4a','m4a');
+        let blob=await r.blob();
+        if(ext==='mp3'&&window.ID3Writer){try{const w=new ID3Writer(await blob.arrayBuffer());w.setFrame('TIT2',links[i].title||'').setFrame('TALB',title).setFrame('TRCK',String(i+1));w.addTag();blob=w.getBlob();}catch(e){}}
+        zip.file(String(i+1).padStart(2,'0')+' - '+safe(links[i].title)+'.'+ext,blob);done++;
       }
-    }
+      const icon=links[i].display&&links[i].display.icon16x16;
+      if(icon&&icon.startsWith('yoto:#')&&iconMap[icon.slice(6)]){
+        try{const ir=await fetchProxy(iconMap[icon.slice(6)]);if(ir&&ir.ok)zip.file('icons/'+String(i+1).padStart(2,'0')+'.png',await ir.blob());}catch(e){}
+      }
+      finished++;box.textContent='下載緊 '+finished+'/'+links.length+'…';
+    };
+    let next=0;
+    await Promise.all(Array.from({length:Math.min(6,links.length)},async()=>{while(next<links.length)await one(next++);}));
     const cover=d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM);
     if(cover){try{const cr=await fetchProxy(cover);if(cr&&cr.ok)zip.file('cover.jpg',await cr.blob());}catch(e){}}
     if(!done)throw new Error('音訊下載失敗');
     box.textContent='壓縮緊…';
-    const blob=await zip.generateAsync({type:'blob'});
+    const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=safe(title)+'.zip';a.click();
     box.textContent='ZIP 下載好啦（'+done+' 首）✅';
   }catch(e){box.textContent=String(e.message||e);}
