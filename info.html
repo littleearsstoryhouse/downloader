@@ -97,7 +97,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
     <div class="grid" id="grid"></div>
   </section>
 </main>
-<button id="topBtn" type="button" onclick="scrollTo({top:0,behavior:'smooth'})" style="display:none;position:fixed;right:14px;bottom:18px;z-index:60;background:#123332;color:#fff;border-radius:999px;width:44px;height:44px;padding:0">↑</button>
+<button id="topBtn" type="button" onclick="goTop()" style="display:none;position:fixed;right:14px;bottom:18px;z-index:60;background:#123332;color:#fff;border-radius:999px;width:44px;height:44px;padding:0">↑</button>
 <div id="toast" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:#123332;color:#fff;padding:10px 16px;border-radius:999px;max-width:90vw;text-align:center"></div>
 <div id="modalWrap" onclick="if(event.target===this)closeModal()"><div id="modalBox"><div id="modalHead"><button class="btn-sub" onclick="closeModal()">✕ 關閉</button></div><div id="modalBody"></div></div></div>
 <footer>本頁由 little ears story house 製作，並非 Yoto 官方網站。卡片資料嚟自你自己 Yoto 戶口，只喺你部機顯示。<br>© little ears story house</footer>
@@ -1255,6 +1255,7 @@ window.clearTrackIcon=(ci,ti)=>{
 window.filterClubList=q=>{q=q.toLowerCase();document.querySelectorAll('.clubRow').forEach(r=>r.style.display=r.dataset.title.includes(q)?'flex':'none');};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 $('search').oninput=()=>{showCount=60;render();};
+window.goTop=()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>{if(window.scrollY>10)window.scrollTo(0,0);},700);};
 window.addEventListener('scroll',()=>{if(innerHeight+scrollY>document.body.scrollHeight-600){showCount+=60;render();}$('topBtn').style.display=scrollY>800?'block':'none';},{passive:true});
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500);}
 $('sort').onchange=render;
