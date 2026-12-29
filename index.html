@@ -18,7 +18,9 @@ label{font-weight:700;display:block;margin-bottom:6px}
 input[type=url],input[type=text]{flex:1 1 260px;min-width:0;padding:12px;border:2px solid var(--line);border-radius:12px;font-size:1rem;background:#fffdf8}
 input:focus{outline:none;border-color:var(--accent)}
 button{border:0;border-radius:12px;padding:12px 18px;font-size:1rem;font-weight:700;cursor:pointer;background:#f3e7d3;color:var(--ink)}
-button.primary{background:var(--accent);color:#fff}
+button.primary{background:#ffd166;color:#231a00;width:100%;margin-top:10px}
+.topbar{background:#123332;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.topbar a{color:#ffd166;text-decoration:none;font-weight:700}
 button.primary:hover{background:var(--accent2)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.small{padding:7px 12px;font-size:.88rem;border-radius:9px}
@@ -50,6 +52,7 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.88rem}
 </style>
 </head>
 <body>
+<div class="topbar"><a href="https://littleearsstoryhouse.github.io/yoto-card-library/">← 返回卡庫</a><span>little ears story house</span></div>
 <div class="wrap">
 <header>
   <h1>🎧 Yoto 網頁下載器</h1>
@@ -60,11 +63,14 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.88rem}
   <label for="linkInput">Yoto 分享連結</label>
   <div class="row">
     <input type="url" id="linkInput" placeholder="例如 https://share.yoto.co/s/…" autocomplete="off" spellcheck="false">
+    <button id="clearBtn" type="button" style="display:none">×</button>
     <button id="pasteBtn" type="button">貼上</button>
-    <button id="readBtn" type="button" class="primary">讀取曲目</button>
   </div>
-  <p class="notice">下載會打包成 <b>一個 ZIP 檔</b>，儲存去瀏覽器嘅下載資料夾（網頁版揀唔到儲存位置，呢點同 Windows 版唔同）。ZIP 入面會開 <b>Yoto 資料夾</b>，入面再按播放清單名分 <b>mp3</b>（全部 MP3）同 <b>images</b>（曲目圖示同封面）資料夾。多首曲目會同時下載，MP3 亦會平行轉換，加快速度。<br>
-  Yoto 分享頁本身唔容許其他網站直接讀取，所以讀取同下載音訊時會經<b>公開 CORS 代理</b>轉送（唔會傳送帳戶密碼或登入資料）。請只下載你有權使用嘅內容。</p>
+  <button id="readBtn" type="button" class="primary">讀取曲目</button>
+  <details class="notice"><summary>點樣攞到 Yoto 分享連結？</summary>喺 Yoto App 打開 Playlist → 按右上角分享 → 複製連結，再貼返嚟呢度。</details>
+  <p class="notice">下載會打包成 ZIP 檔（含 MP3 同封面圖），存去瀏覽器下載資料夾。</p>
+  <details class="notice"><summary>使用須知／常見問題</summary><p>下載會打包成 <b>一個 ZIP 檔</b>，儲存去瀏覽器嘅下載資料夾（網頁版揀唔到儲存位置，呢點同 Windows 版唔同）。ZIP 入面會開 <b>Yoto 資料夾</b>，入面再按播放清單名分 <b>mp3</b>（全部 MP3）同 <b>images</b>（曲目圖示同封面）資料夾。多首曲目會同時下載，MP3 亦會平行轉換，加快速度。<br>
+  Yoto 分享頁本身唔容許其他網站直接讀取，所以讀取同下載音訊時會經<b>公開 CORS 代理</b>轉送（唔會傳送帳戶密碼或登入資料）。請只下載你有權使用嘅內容。</p></details>
   <div id="status" role="status"></div>
   <div class="progressWrap" id="progressWrap"><div id="progressBar"></div></div>
   <div class="row hidden" id="zipFallback" style="margin-top:10px">
@@ -100,7 +106,7 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.88rem}
 </section>
 
 <footer>
-  轉換 MP3 需要瀏覽器支援解碼原始格式；Opus 建議用 Chrome／Edge／Firefox。
+  轉換 MP3 需要瀏覽器支援解碼原始格式；Opus 建議用 Chrome／Edge／Firefox；iPhone Safari 如果解碼有問題，可以試下用 Chrome。
 </footer>
 </div>
 
@@ -699,6 +705,11 @@ $('openZipBtn').onclick=()=>{
   const w=window.open(URL.createObjectURL(lastZip),'_blank');
   if(!w)setStatus('瀏覽器擋住新分頁，請容許彈出視窗後再試。','err');
 };
+</script>
+<script>
+(function(){var i=document.getElementById('linkInput'),c=document.getElementById('clearBtn');
+function t(){c.style.display=i.value?'':'none';}
+i.addEventListener('input',t);c.onclick=function(){i.value='';t();i.focus();};t();})();
 </script>
 </body>
 </html>
