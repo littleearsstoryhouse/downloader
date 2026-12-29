@@ -1103,7 +1103,7 @@ window.importRecord=async(input)=>{
       else{
         try{
           const d=await cardDetail(c.id);if(!d)throw new Error('no detail');
-          const body=contentOf(d);body.title=d.title||c.title;delete body.cardId;
+          const body=contentOf(d);body.title=c.title||d.title;delete body.cardId;
           await apiPost('/content',body);done++;have.add(c.title);
         }catch(e){fail++;}
       }
