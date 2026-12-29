@@ -1078,7 +1078,41 @@ window.openTools=()=>{
   +'<div id="coverResults" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>'
   +'<div class="row"><button class="btn-sub" onclick="exportCsv()">匯出清單 CSV</button>'
   +'<button class="btn-sub" onclick="toggleBulk()">批量揀卡</button></div>'
+  +'<label>搬卡去另一個 account</label>'
+  +'<div class="row"><button class="btn-sub" onclick="exportRecord()">⬇ 匯出全部卡記錄</button>'
+  +'<label class="btn-sub" style="display:inline-flex;align-items:center;padding:10px 14px;border-radius:10px;cursor:pointer;margin:0">⬆ 匯入記錄搬卡<input type="file" accept=".json" style="display:none" onchange="importRecord(this)"></label></div>'
+  +'<p class="note">先喺舊 account 匯出記錄，登入新 account 再匯入，逐張複製過去（已有同名卡會跳過）。</p>'
   +'<p class="note" id="toolStatus"></p>');
+};
+window.exportRecord=()=>{
+  const data={type:'yoto-card-record',date:new Date().toISOString(),cards:cards.map(c=>({id:c.id,title:c.title,tags:c.tags}))};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download='yoto-cards-record.json';a.click();
+};
+window.importRecord=async(input)=>{
+  const st=$('toolStatus');const file=input.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    const list=(data.cards||[]).filter(c=>c.id);
+    if(!list.length)throw new Error('記錄入面無卡');
+    if(!confirm('將 '+list.length+' 張卡複製入而家登入緊嘅 account？已有同名卡會跳過，張數多會需時。'))return;
+    const have=new Set(cards.map(c=>c.title));
+    let done=0,skip=0,fail=0,finished=0,next=0;
+    const one=async c=>{
+      if(have.has(c.title)){skip++;}
+      else{
+        try{
+          const d=await cardDetail(c.id);if(!d)throw new Error('no detail');
+          const body=contentOf(d);body.title=d.title||c.title;delete body.cardId;
+          await apiPost('/content',body);done++;have.add(c.title);
+        }catch(e){fail++;}
+      }
+      finished++;st.textContent='搬緊 '+finished+'/'+list.length+'（成功 '+done+'、跳過 '+skip+'、失敗 '+fail+'）…';
+    };
+    await Promise.all(Array.from({length:3},async()=>{while(next<list.length)await one(list[next++]);}));
+    st.textContent='搬完 ✅ 成功 '+done+'、跳過已有 '+skip+'、失敗 '+fail+'。重新載入緊…';
+    await loadLibrary();
+  }catch(e){st.textContent=String(e.message||e);}
 };
 window.driveToNewCard=async()=>{
   const st=$('toolStatus');const link=$('driveLink').value.trim();
