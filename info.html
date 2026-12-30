@@ -399,8 +399,27 @@ window.zipCard=async(id,btn)=>{
     const one=async i=>{
       const r=await fetchProxy(links[i].trackUrl);
       if(r&&r.ok){
-        const ext=(links[i].format||'mp3').replace('x-m4a','m4a');
+        let ext=(links[i].format||'mp3').replace('x-m4a','m4a');
         let blob=await r.blob();
+        if(ext!=='mp3'){
+          try{
+            if(!window.lamejs)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+            const ac=new (window.AudioContext||window.webkitAudioContext)();
+            const buf=await ac.decodeAudioData(await blob.arrayBuffer());
+            const ch=Math.min(2,buf.numberOfChannels),sr=buf.sampleRate;
+            const enc=new lamejs.Mp3Encoder(ch,sr,128);const parts=[];
+            const L=buf.getChannelData(0),R=ch>1?buf.getChannelData(1):L;
+            for(let o=0;o<buf.length;o+=1152){
+              const n=Math.min(1152,buf.length-o);
+              const li=new Int16Array(n),ri=new Int16Array(n);
+              for(let k=0;k<n;k++){li[k]=Math.max(-32768,Math.min(32767,L[o+k]*32767));ri[k]=Math.max(-32768,Math.min(32767,R[o+k]*32767));}
+              const d=ch>1?enc.encodeBuffer(li,ri):enc.encodeBuffer(li);
+              if(d.length)parts.push(new Uint8Array(d));
+            }
+            const end=enc.flush();if(end.length)parts.push(new Uint8Array(end));
+            blob=new Blob(parts,{type:'audio/mpeg'});ext='mp3';ac.close();
+          }catch(e){box.textContent='有首轉唔到 MP3，保留原格式';}
+        }
         if(ext==='mp3'&&window.ID3Writer){try{const w=new ID3Writer(await blob.arrayBuffer());w.setFrame('TIT2',links[i].title||'').setFrame('TALB',title).setFrame('TRCK',String(i+1));w.addTag();blob=w.getBlob();}catch(e){}}
         zip.file(String(i+1).padStart(2,'0')+' - '+safe(links[i].title)+'.'+ext,blob);done++;
       }
