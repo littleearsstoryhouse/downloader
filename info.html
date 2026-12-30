@@ -640,7 +640,7 @@ window.saveEdit=async(id)=>{
       if(!window.JSZip){await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
       const zip=await JSZip.loadAsync(zipFile);
       const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir&&!n.startsWith('__MACOSX'));
-      const audios=names.filter(n=>/\.(mp3|m4a|wav|ogg)$/i.test(n)).sort();
+      const audios=names.filter(n=>/\.(mp3|m4a|wav|ogg|opus|aac|flac)$/i.test(n)).sort();
       const icons=names.filter(n=>/icons?\//i.test(n)&&/\.(png|gif|jpe?g)$/i.test(n)).sort();
       const coverName=names.find(n=>/(^|\/)cover\.(jpe?g|png)$/i.test(n));
       if(coverName){st.textContent='上傳 ZIP 封面緊…';
@@ -751,7 +751,7 @@ window.doNewCard=async()=>{
     let files=[...$('ncMp3').files];let iconFiles=null;
     const folderFiles=[...(($('ncFolder')||{}).files||[])];
     if(folderFiles.length&&!files.length){
-      files=folderFiles.filter(x=>/\.(mp3|m4a|wav|ogg)$/i.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name));
+      files=folderFiles.filter(x=>/\.(mp3|m4a|wav|ogg|opus|aac|flac)$/i.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name));
       const fIcons=folderFiles.filter(x=>/icons?\//i.test(x.webkitRelativePath||'')&&/\.(png|gif|jpe?g)$/i.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name));
       if(fIcons.length)iconFiles=files.map((_,i)=>fIcons[i]||null);
       const fCover=folderFiles.find(x=>/^cover\.(jpe?g|png)$/i.test(x.name));
@@ -774,7 +774,7 @@ window.doNewCard=async()=>{
       say('讀 ZIP 緊…');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
       const zip=await JSZip.loadAsync(zipFile);
       const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir&&!n.startsWith('__MACOSX'));
-      const audios=names.filter(n=>/\.(mp3|m4a|wav|ogg)$/i.test(n)).sort();
+      const audios=names.filter(n=>/\.(mp3|m4a|wav|ogg|opus|aac|flac)$/i.test(n)).sort();
       const icons=names.filter(n=>/icons?\//i.test(n)&&/\.(png|gif|jpe?g)$/i.test(n)).sort();
       const coverName=names.find(n=>/(^|\/)cover\.(jpe?g|png)$/i.test(n));
       if(coverName&&!coverUrl){const b=await zip.files[coverName].async('blob');
