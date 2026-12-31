@@ -1025,7 +1025,7 @@ window.openPlayers=async()=>{
   }).join('');
 };
 window.autoIcons=async(id,mode)=>{
-  const st=$('editStatus');const say=s=>st.textContent=s;
+  const st=$('editStatus');const say=s=>{st.textContent=s;toast(s);};
   try{
     say('自動配圖示緊…');
     const chapters=modalCard.content.chapters||[];
@@ -1047,13 +1047,13 @@ window.autoIcons=async(id,mode)=>{
         (ch.tracks||[]).forEach(tr=>{tr.display=tr.display||{};tr.display.icon16x16=ref;});}
       say('配緊 '+(i+1)+'/'+chapters.length+'…');
     }
-    say('圖示配好啦，撳「儲存」生效。');
+    say('圖示配好，儲存緊…');await saveCard(id,modalCard);say('圖示配好並儲存咗 ✅');openCard(id);
   }catch(e){say(String(e.message||e));}
 };
 window.matchTitles=async(id)=>{
   const st=$('editStatus');
   try{
-    st.textContent='搵緊相同曲目數嘅卡…';
+    st.textContent='搵緊相同曲目數嘅卡…';toast(st.textContent);
     const mine=(modalCard.content.chapters||[]).length;
     const cand=cards.filter(c=>c.id!==id);
     for(const c of cand.slice(0,60)){
@@ -1062,7 +1062,7 @@ window.matchTitles=async(id)=>{
       if(chs.length===mine&&chs.some(ch=>ch.title)){
         modalCard.content.chapters.forEach((ch,i)=>{ch.title=chs[i].title||ch.title;
           (ch.tracks||[]).forEach((tr,j)=>{const t=(chs[i].tracks||[])[j];if(t)tr.title=t.title||tr.title;});});
-        st.textContent='用咗「'+(d.title||c.title)+'」嘅曲名，撳「儲存」生效。';
+        await saveCard(id,modalCard);st.textContent='用咗「'+(d.title||c.title)+'」嘅曲名並儲存咗 ✅';toast(st.textContent);
         return;
       }
     }
