@@ -589,13 +589,13 @@ window.openEdit=async(id,into)=>{
       +'<div><div>封面 cover</div><input type="file" id="editCover" onchange="saveEdit(\''+id+'\')" accept="image/*" '+(modalOwn?'':'disabled')+'></div></div>'
       +'<label>加 MP3（可揀多個）</label><input type="file" id="editMp3" onchange="saveEdit(\''+id+'\')" accept="audio/*,.mp3,.m4a" multiple '+(modalOwn?'':'disabled')+'>'
       +'<label>上傳 ZIP（入面 mp3 + icons/ + cover.jpg，會加落呢張卡）</label><input type="file" id="editZip" onchange="saveEdit(\''+id+'\')" accept=".zip" '+(modalOwn?'':'disabled')+'>'
-      +(modalOwn?'<div class="row"><button class="btn-sub" onclick="autoIcons(\''+id+'\',\'number\')">自動編號圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'random\')">隨機圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'match\')">跟曲名配圖示</button>'+'<button class="btn-sub" onclick="matchTitles(\''+id+'\')">搵曲名</button></div>':'')      +'<p class="note" id="editStatus"></p>'
+      +(modalOwn?'<div class="row"><button class="btn-sub" onclick="autoIcons(\''+id+'\',\'number\')">自動編號圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'random\')">隨機圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'match\')">跟曲名配圖示</button>'+'<button class="btn-sub" onclick="matchTitles(\''+id+'\')">搵曲名</button><button class="btn-sub" onclick="undoEdit(\''+id+'\')">↩ 返上一步</button></div>':'')      +'<p class="note" id="editStatus"></p>'
       +(modalOwn?'<div class="row"><button class="btn-main" style="flex:1" onclick="saveEdit(\''+id+'\')">儲存</button>'
         +'<button class="btn-sub" onclick="delCard(\''+id+'\',this)">刪除</button></div>':'');
     if(into)into.innerHTML=h;else openModal(h);
   }catch(e){openModal('<p>'+escapeHtml(String(e.message||e))+'</p>');}
 };
-window.editTrackIcon=async(id,ci,ti,input)=>{
+window.editTrackIcon=async(id,ci,ti,input)=>{snapshot();
   const st=$('editStatus');
   try{
     if(!input.files[0])return;
@@ -1024,7 +1024,9 @@ window.openPlayers=async()=>{
       +(storage?'<div>儲存 '+escapeHtml(JSON.stringify(storage))+'</div>':'')+'</div>';
   }).join('');
 };
-window.autoIcons=async(id,mode)=>{
+let undoStack=[];window.snapshot=()=>{if(modalCard)undoStack.push(JSON.stringify(modalCard));};
+window.undoEdit=async(id)=>{const prev=undoStack.pop();if(!prev){toast('無上一步');return;}modalCard=JSON.parse(prev);await saveCard(id,modalCard);toast('返咗上一步 ✅');openCard(id);};
+window.autoIcons=async(id,mode)=>{snapshot();
   const st=$('editStatus');const say=s=>{st.textContent=s;toast(s);};
   try{
     say('自動配圖示緊…');
@@ -1050,7 +1052,7 @@ window.autoIcons=async(id,mode)=>{
     say('圖示配好，儲存緊…');await saveCard(id,modalCard);say('圖示配好並儲存咗 ✅');openCard(id);
   }catch(e){say(String(e.message||e));}
 };
-window.matchTitles=async(id)=>{
+window.matchTitles=async(id)=>{snapshot();
   const st=$('editStatus');
   try{
     st.textContent='搵緊相同曲目數嘅卡…';toast(st.textContent);
