@@ -482,7 +482,7 @@ async function iconMapAll(){
   return m;
 }
 async function signedTracks(id,d){
-  let tracks=[];const collect=x=>{for(const ch of (((x||{}).content||{}).chapters||[]))for(const tr of (ch.tracks||[]))tracks.push({ch,tr});};
+  let tracks=[];const collect=x=>{(((x||{}).content||{}).chapters||[]).forEach((ch,ci)=>(ch.tracks||[]).forEach((tr,ti)=>tracks.push({ch,tr,ci,ti})));};
   collect(d);
   if(!tracks.some(o=>/^https?:/.test(o.tr.trackUrl||''))){
     for(const p of ['/card/'+id,'/content/'+id+'?signed=true','/card/'+id+'?signed=true']){
@@ -517,6 +517,7 @@ window.openCard=async(id)=>{
         +(url?'<audio controls preload="none" src="'+url+'" style="width:100%;height:32px;margin-top:4px"></audio>':'<div class="meta">無播放連結</div>')
         +'</div>'
         +(iconUrl?'<button class="btn-sub" onclick="downloadIcon(\''+iconUrl+'\','+(i+1)+')">下載圖示</button>':'')
+        +(c.own?'<label class="btn-sub" style="cursor:pointer;margin:0;padding:8px 12px;border-radius:999px">更換圖示<input type="file" accept="image/*" hidden onchange="editTrackIcon(\''+id+'\','+o.ci+','+o.ti+',this)"></label>':'')
         +'</div>';
     }).join('')+'</div>';
     openModal(h);
