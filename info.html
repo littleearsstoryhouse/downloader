@@ -443,6 +443,12 @@ window.zipCard=async(id,btn)=>{
   finally{btn.textContent='下載 ZIP';}
 };
 
+window.downloadIcon=async(url,n)=>{
+  const r=await fetchProxy(url);
+  if(!r||!r.ok){toast('圖示下載失敗');return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());
+  a.download=String(n).padStart(2,'0')+'.png';a.click();
+};
 window.showIcons=async(id,btn)=>{
   let box=btn.parentNode.querySelector('.dlbox');
   if(!box){box=document.createElement('div');box.className='dlbox';box.style.cssText='flex-basis:100%;font-size:12px';btn.parentNode.appendChild(box);}
@@ -503,11 +509,11 @@ window.openCard=async(id)=>{
       const mid=icon.startsWith('yoto:#')?icon.slice(6):'';const iconUrl=imap[mid]||(/^https?:/.test(icon)?icon:'');
       const url=/^https?:/.test(o.tr.trackUrl||'')?o.tr.trackUrl:'';
       return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef5f0">'
-        +(iconUrl?'<a href="'+iconUrl+'" download title="撳圖下載圖示"><img src="'+iconUrl+'" width="40" height="40" style="image-rendering:pixelated;background:#123;border-radius:8px;display:block"></a>':'<span style="width:40px;text-align:center">—</span>')
+        +(iconUrl?'<img src="'+iconUrl+'" width="40" height="40" style="image-rendering:pixelated;background:#123;border-radius:8px;display:block">':'<span style="width:40px;text-align:center">—</span>')
         +'<div style="flex:1;min-width:0"><div>'+(i+1)+'. '+escapeHtml(o.tr.title||o.ch.title||'曲目')+(o.tr.duration?' <span class="meta">'+Math.floor(o.tr.duration/60)+':'+String(Math.round(o.tr.duration%60)).padStart(2,'0')+'</span>':'')+'</div>'
         +(url?'<audio controls preload="none" src="'+url+'" style="width:100%;height:32px;margin-top:4px"></audio>':'<div class="meta">無播放連結</div>')
         +'</div>'
-        
+        +(iconUrl?'<button class="btn-sub" onclick="downloadIcon(\''+iconUrl+'\','+(i+1)+')">下載圖示</button>':'')
         +'</div>';
     }).join('')+'</div>';
     openModal(h);
