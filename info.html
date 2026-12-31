@@ -583,12 +583,12 @@ window.openEdit=async(id,into)=>{
     let h='<b style="font-size:13px">Edit</b>';
     if(!modalOwn)h+='<p class="note">呢張唔係你自己嘅 MYO，改唔到原卡。先 Duplicate 做自己卡，再 Edit 副本。</p>'
       +'<button class="btn-sub" onclick="dupCard(\''+id+'\')">複製卡</button>';
-    h+='<label>卡名</label><input type="text" id="editTitle" value="'+escapeHtml((d&&d.title)||c.title||'')+'" '+(modalOwn?'':'disabled')+'>'
+    h+='<label>卡名</label><input type="text" id="editTitle" onchange="saveEdit(\''+id+'\')" value="'+escapeHtml((d&&d.title)||c.title||'')+'" '+(modalOwn?'':'disabled')+'>'
       +'<div style="display:flex;gap:10px;align-items:center;margin-top:10px">'
       +(cover?'<img src="'+cover+'" style="width:64px;height:64px;object-fit:contain;border-radius:8px">':'')
-      +'<div><div>封面 cover</div><input type="file" id="editCover" accept="image/*" '+(modalOwn?'':'disabled')+'></div></div>'
-      +'<label>加 MP3（可揀多個）</label><input type="file" id="editMp3" accept="audio/*,.mp3,.m4a" multiple '+(modalOwn?'':'disabled')+'>'
-      +'<label>上傳 ZIP（入面 mp3 + icons/ + cover.jpg，會加落呢張卡）</label><input type="file" id="editZip" accept=".zip" '+(modalOwn?'':'disabled')+'>'
+      +'<div><div>封面 cover</div><input type="file" id="editCover" onchange="saveEdit(\''+id+'\')" accept="image/*" '+(modalOwn?'':'disabled')+'></div></div>'
+      +'<label>加 MP3（可揀多個）</label><input type="file" id="editMp3" onchange="saveEdit(\''+id+'\')" accept="audio/*,.mp3,.m4a" multiple '+(modalOwn?'':'disabled')+'>'
+      +'<label>上傳 ZIP（入面 mp3 + icons/ + cover.jpg，會加落呢張卡）</label><input type="file" id="editZip" onchange="saveEdit(\''+id+'\')" accept=".zip" '+(modalOwn?'':'disabled')+'>'
       +(modalOwn?'<div class="row"><button class="btn-sub" onclick="autoIcons(\''+id+'\',\'number\')">自動編號圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'random\')">隨機圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'match\')">跟曲名配圖示</button>'+'<button class="btn-sub" onclick="matchTitles(\''+id+'\')">搵曲名</button></div>':'')      +'<p class="note" id="editStatus"></p>'
       +(modalOwn?'<div class="row"><button class="btn-main" style="flex:1" onclick="saveEdit(\''+id+'\')">儲存</button>'
         +'<button class="btn-sub" onclick="delCard(\''+id+'\',this)">刪除</button></div>':'');
