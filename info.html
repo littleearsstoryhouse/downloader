@@ -267,7 +267,7 @@ function render(){
     '<div class="card">'+(c.cover?'<img loading="lazy" src="'+c.cover+'" alt="" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">':'<div class="noimg" onclick="openCard(\''+c.id+'\')" style="cursor:pointer">'+escapeHtml(c.title.slice(0,1))+'</div>')+
     '<div class="body"><div class="title" onclick="'+(bulkMode?'bulkPick(\''+c.id+'\',this.parentNode.parentNode)':'openCard(\''+c.id+'\')')+'" style="cursor:pointer">'+escapeHtml(c.title)+'</div>'+
     '<div class="meta">'+escapeHtml(c.author||'')+'</div>'+
-    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+('<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">複製卡</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">ZIP</button>'+(c.own?'<button class="btn-sub" onclick="openEdit(\''+c.id+'\')">Edit</button>':'<button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button>')+'</div>')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
+    '<div class="badges">'+badgeHtml(c.tags)+'</div>'+('<div class="row" style="margin-top:6px"><button class="btn-sub" onclick="dupCard(\''+c.id+'\')">複製卡</button><button class="btn-sub" onclick="zipCard(\''+c.id+'\',this)">ZIP</button>'+(c.own?'<button class="btn-sub" onclick="openCard(\''+c.id+'\')">Edit</button>':'<button class="btn-sub" onclick="delCard(\''+c.id+'\',this)">刪除</button>')+'</div>')+'</div></div>').join('')||'<p class="note">呢類暫時無卡。</p>';
 }
 
 async function apiPost(path,body){
@@ -517,7 +517,9 @@ window.openCard=async(id)=>{
         +(iconUrl?'<button class="btn-sub" onclick="downloadIcon(\''+iconUrl+'\','+(i+1)+')">下載圖示</button>':'')
         +'</div>';
     }).join('')+'</div>';
+    if(c.own)h+='<div id="editSection" style="margin-top:14px;border-top:1px solid #eef5f0;padding-top:10px"></div>';
     openModal(h);
+    if(c.own)openEdit(id,document.getElementById('editSection'));
   }catch(e){openModal('<p>'+escapeHtml(String(e.message||e))+'</p>');}
 };
 async function sha256hex(file){
@@ -567,10 +569,10 @@ async function saveCard(id,d){
   const body=contentOf(d);body.cardId=id;
   await apiPost('/content',body);
 }
-window.openEdit=async(id)=>{
+window.openEdit=async(id,into)=>{
   const c=cards.find(x=>x.id===id)||{};
   modalOwn=!!c.own;
-  openModal('<p class="note"><span class="spinner"></span>載入緊…</p>');
+  if(!into)openModal('<p class="note"><span class="spinner"></span>載入緊…</p>');
   try{
     const d=await cardDetail(id);modalCard=d;
     const cover=(d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM))||c.cover||'';
@@ -598,7 +600,7 @@ window.openEdit=async(id)=>{
       +'<p class="note" id="editStatus"></p>'
       +(modalOwn?'<div class="row"><button class="btn-main" style="flex:1" onclick="saveEdit(\''+id+'\')">儲存</button>'
         +'<button class="btn-sub" onclick="delCard(\''+id+'\',this)">刪除</button></div>':'');
-    openModal(h);
+    if(into)into.innerHTML=h;else openModal(h);
   }catch(e){openModal('<p>'+escapeHtml(String(e.message||e))+'</p>');}
 };
 window.editTrackIcon=async(id,ci,ti,input)=>{
