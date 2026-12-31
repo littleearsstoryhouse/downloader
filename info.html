@@ -474,12 +474,12 @@ window.showIcons=async(id,btn)=>{
 
 // ---- Card modal + Edit modal (MYO Magic style) ----
 let modalCard=null, modalOwn=false;
-async function iconMapAll(){
+let _imapCache=null;async function iconMapAll(){if(_imapCache)return _imapCache;
   const m={};
   for(const p of ['/media/displayIcons/user/yoto','/media/displayIcons/user/me']){
     try{const x=await api(p);for(const ic of (x.displayIcons||[]))if(ic.mediaId&&ic.url)m[ic.mediaId]=ic.url;}catch(e){}
   }
-  return m;
+  _imapCache=m;return m;
 }
 async function signedTracks(id,d){
   let tracks=[];const collect=x=>{(((x||{}).content||{}).chapters||[]).forEach((ch,ci)=>(ch.tracks||[]).forEach((tr,ti)=>tracks.push({ch,tr,ci,ti})));};
@@ -498,7 +498,7 @@ window.openCard=async(id)=>{
   const c=cards.find(x=>x.id===id)||{};
   openModal('<p class="note"><span class="spinner"></span>載入緊…</p>');
   try{
-    const d=await cardDetail(id);
+    const d=await cardDetail(id);modalCard=d;
     const [imap,tracks]=await Promise.all([iconMapAll(),signedTracks(id,d)]);
     const cover=(d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM))||c.cover||'';
     let h='<div style="display:flex;gap:10px;align-items:flex-start">'
@@ -576,7 +576,7 @@ window.openEdit=async(id,into)=>{
   modalOwn=!!c.own;
   if(!into)openModal('<p class="note"><span class="spinner"></span>載入緊…</p>');
   try{
-    const d=await cardDetail(id);modalCard=d;
+    const d=(modalCard&&modalCard.cardId===id)?modalCard:await cardDetail(id);modalCard=d;
     const cover=(d&&d.metadata&&d.metadata.cover&&(d.metadata.cover.imageL||d.metadata.cover.imageM))||c.cover||'';
     const chapters=((d||{}).content||{}).chapters||[];
     const imap=await iconMapAll();
