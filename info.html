@@ -589,17 +589,7 @@ window.openEdit=async(id,into)=>{
       +'<div><div>封面 cover</div><input type="file" id="editCover" accept="image/*" '+(modalOwn?'':'disabled')+'></div></div>'
       +'<label>加 MP3（可揀多個）</label><input type="file" id="editMp3" accept="audio/*,.mp3,.m4a" multiple '+(modalOwn?'':'disabled')+'>'
       +'<label>上傳 ZIP（入面 mp3 + icons/ + cover.jpg，會加落呢張卡）</label><input type="file" id="editZip" accept=".zip" '+(modalOwn?'':'disabled')+'>'
-      +(modalOwn?'<div class="row"><button class="btn-sub" onclick="autoIcons(\''+id+'\',\'number\')">自動編號圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'random\')">隨機圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'match\')">跟曲名配圖示</button>'+'<button class="btn-sub" onclick="matchTitles(\''+id+'\')">搵曲名</button></div>':'')+'<label>批量更換曲目圖示（撳圖或者右邊掣換圖）</label><div id="editTracks">'
-      +chapters.map((ch,ci)=>(ch.tracks||[]).map((tr,ti)=>
-        '<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eef5f0">'
-        +(modalOwn?'<label title="撳呢度換圖" style="cursor:pointer;margin:0">':'')
-        +(()=>{const ic=(tr.display&&tr.display.icon16x16)||(ch.display&&ch.display.icon16x16)||'';const mid=ic.startsWith('yoto:#')?ic.slice(6):'';return imap[mid]?'<img src="'+imap[mid]+'" width="40" height="40" style="image-rendering:pixelated;background:#123;border:1px solid #ddd;border-radius:8px;display:block">':'<span style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#999;border:1px solid #ddd;border-radius:8px">無圖</span>';})()
-        +(modalOwn?'<input type="file" accept="image/*" hidden onchange="editTrackIcon(\''+id+'\','+ci+','+ti+',this)"></label>':'')
-        +'<span style="flex:1;min-width:0">'+escapeHtml((tr.title||ch.title||'曲目').replace(/^\s*\d+\s*[.\-_]\s*(\d+\s*[.\-_]\s*)?/,''))+'</span>'
-        +(modalOwn?'<label class="btn-sub" style="cursor:pointer;margin:0;padding:8px 12px;border-radius:999px">更換圖示<input type="file" accept="image/*" hidden onchange="editTrackIcon(\''+id+'\','+ci+','+ti+',this)"></label>':'')
-        +'</div>').join('')).join('')
-      +'</div>'
-      +'<p class="note" id="editStatus"></p>'
+      +(modalOwn?'<div class="row"><button class="btn-sub" onclick="autoIcons(\''+id+'\',\'number\')">自動編號圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'random\')">隨機圖示</button>'+'<button class="btn-sub" onclick="autoIcons(\''+id+'\',\'match\')">跟曲名配圖示</button>'+'<button class="btn-sub" onclick="matchTitles(\''+id+'\')">搵曲名</button></div>':'')      +'<p class="note" id="editStatus"></p>'
       +(modalOwn?'<div class="row"><button class="btn-main" style="flex:1" onclick="saveEdit(\''+id+'\')">儲存</button>'
         +'<button class="btn-sub" onclick="delCard(\''+id+'\',this)">刪除</button></div>':'');
     if(into)into.innerHTML=h;else openModal(h);
