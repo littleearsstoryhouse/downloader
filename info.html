@@ -505,6 +505,7 @@ window.openCard=async(id)=>{
       +'<div><b style="font-size:13px">'+escapeHtml((d&&d.title)||c.title||id)+'</b>'
       +'<div class="meta">'+escapeHtml(c.author||'')+'</div>'
       +'<div class="meta">'+tracks.length+' 首曲目</div>'+(cover?'<button class="btn-sub" onclick="downloadCover(\''+cover+'\',\''+escapeHtml((d&&d.title)||c.title||'cover').replace(/'/g,'')+'\')">下載封面（列印版）</button>':'')+'</div></div>';
+    if(c.own)h+='<div id="editSection" style="margin-top:10px"></div>';
     h+='<div style="margin-top:10px">'+tracks.map((o,i)=>{
       const icon=(o.tr.display&&o.tr.display.icon16x16)||(o.ch.display&&o.ch.display.icon16x16)||'';
       const mid=icon.startsWith('yoto:#')?icon.slice(6):'';const iconUrl=imap[mid]||(/^https?:/.test(icon)?icon:'');
@@ -517,7 +518,6 @@ window.openCard=async(id)=>{
         +(iconUrl?'<button class="btn-sub" onclick="downloadIcon(\''+iconUrl+'\','+(i+1)+')">下載圖示</button>':'')
         +'</div>';
     }).join('')+'</div>';
-    if(c.own)h+='<div id="editSection" style="margin-top:14px;border-top:1px solid #eef5f0;padding-top:10px"></div>';
     openModal(h);
     if(c.own)openEdit(id,document.getElementById('editSection'));
   }catch(e){openModal('<p>'+escapeHtml(String(e.message||e))+'</p>');}
