@@ -15,6 +15,7 @@ main{max-width:900px;margin:0 auto;padding:12px}
 .panel h2{font-size:13px;margin:0 0 8px}
 label{display:block;margin:8px 0 4px;color:#5a6b63}
 input[type=text],input[type=search],select{width:100%;padding:10px;border:1px solid #b9d2c0;border-radius:10px;font-size:12px;background:#fff;color:#17302e}
+input[type=file]::file-selector-button{background:#fff;color:#17302e;border:1px solid #cfe0d4;border-radius:999px;padding:8px 14px;box-shadow:0 1px 3px rgba(18,51,50,.08);cursor:pointer;font-weight:600;margin-right:8px}
 button{border:0;border-radius:10px;padding:10px 14px;font-size:12px;cursor:pointer;min-height:40px}
 .btn-main{background:#fff;color:#17302e;border:1px solid #cfe0d4;font-weight:700;width:100%;margin-top:10px;border:0;border-radius:999px;padding:12px 18px;box-shadow:0 2px 6px rgba(0,0,0,.15);cursor:pointer}
 .btn-sub{background:#fff;color:#17302e;border:1px solid #cfe0d4;border-radius:999px;padding:9px 14px;box-shadow:0 1px 3px rgba(18,51,50,.08);cursor:pointer;font-weight:600}
@@ -29,7 +30,7 @@ ol{margin:6px 0;padding-left:20px;line-height:1.9}
 .ok{background:#e8f6ec;border:1px solid #b9d2c0;border-radius:10px;padding:10px;margin-top:10px;display:none}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .tabs button{background:#fff;border:1px solid #b9d2c0;color:#17302e;padding:8px 10px;min-height:36px}
-.tabs button.on{background:#123332;color:#fff;border-color:#123332}
+.tabs button.on{background:#fff;color:#17302e;border:2px solid #123332;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 .toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
@@ -86,7 +87,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
         <option value="clubFirst">排序：Club 置頂</option>
       </select>
       <button class="btn-sub" id="copyBtn" type="button">複製清單</button>
-      <button type="button" onclick="openNewCard()" style="background:#ffd166;color:#231a00;font-weight:700">＋ 新卡</button>
+      <button type="button" onclick="openNewCard()" class="btn-sub" style="font-weight:700">＋ 新卡</button>
       <button class="btn-sub" type="button" onclick="openClubCatalog()">⭐ Club 目錄</button>
       <button class="btn-sub" type="button" onclick="openTimer()">⏱️ 計時卡</button>
       <button class="btn-sub" type="button" onclick="openTools()">🧰 工具</button>
@@ -97,7 +98,7 @@ footer{color:#5a6b63;text-align:center;padding:16px;line-height:1.7}
     <div class="grid" id="grid"></div>
   </section>
 </main>
-<button id="topBtn" type="button" onclick="goTop()" style="display:none;position:fixed;right:14px;bottom:18px;z-index:60;background:#123332;color:#fff;border-radius:999px;width:44px;height:44px;padding:0">↑</button>
+<button id="topBtn" type="button" onclick="goTop()" style="display:none;position:fixed;right:14px;bottom:18px;z-index:60;background:#fff;color:#17302e;border:1px solid #cfe0d4;border-radius:999px;width:44px;height:44px;padding:0">↑</button>
 <div id="toast" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:#123332;color:#fff;padding:10px 16px;border-radius:999px;max-width:90vw;text-align:center"></div>
 <div id="modalWrap" onclick="if(event.target===this)closeModal()"><div id="modalBox"><div id="modalHead"><button class="btn-sub" onclick="closeModal()">✕ 關閉</button></div><div id="modalBody"></div></div></div>
 <footer>本頁由 little ears story house 製作，並非 Yoto 官方網站。卡片資料嚟自你自己 Yoto 戶口，只喺你部機顯示。<br>© little ears story house</footer>
